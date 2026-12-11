@@ -95,7 +95,7 @@ namespace LensHH.Rendering
                 double r = opt.DotRadius;
                 double op = opt.DotOpacity;
 
-                sb.AppendLine(F($"<circle cx=\"{px}\" cy=\"{py}\" r=\"{r:F1}\" fill=\"{color}\" opacity=\"{op:F1}\"/>"));
+                sb.AppendLine(F($"<circle cx=\"{px}\" cy=\"{py}\" r=\"{r:F1}\" fill=\"{color}\" fill-opacity=\"{op:F1}\"/>"));
             }
 
             // Border

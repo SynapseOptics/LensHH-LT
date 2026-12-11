@@ -32,7 +32,16 @@ public partial class LayoutViewModel : ObservableObject
 
     [ObservableProperty] private int _selectedWavelengthOption;  // 0 = Primary
 
-    partial void OnSelectedWavelengthOptionChanged(int value) => Render();
+    // Only a user's pick re-renders. RefreshWavelengthOptions runs on every committed cell
+    // edit; clearing the items made the ComboBox write SelectedIndex = -1 back and the
+    // restore set it again — up to two full layout renders per edit, Layout tab visible or not.
+    partial void OnSelectedWavelengthOptionChanged(int value)
+    {
+        if (_refreshingOptions || value < 0) return;
+        Render();
+    }
+
+    private bool _refreshingOptions;
 
     private bool _dirty = true;
 
@@ -74,9 +83,7 @@ public partial class LayoutViewModel : ObservableObject
 
     private void RefreshWavelengthOptions()
     {
-        int prior = SelectedWavelengthOption;
-        WavelengthOptions.Clear();
-        WavelengthOptions.Add("Primary");
+        var labels = new System.Collections.Generic.List<string> { "Primary" };
         if (_session.System != null)
         {
             var sys = _session.System;
@@ -84,13 +91,23 @@ public partial class LayoutViewModel : ObservableObject
             {
                 double wl = sys.Wavelengths[i].Value;
                 bool isPrimary = i == sys.PrimaryWavelengthIndex;
-                string label = $"W{i + 1}: {LabelFormat.Wavelength(wl, sys.Wavelengths)}"
-                               + (isPrimary ? " (primary)" : "");
-                WavelengthOptions.Add(label);
+                labels.Add($"W{i + 1}: {LabelFormat.Wavelength(wl, sys.Wavelengths)}"
+                           + (isPrimary ? " (primary)" : ""));
             }
         }
-        // Restore prior selection if still in range; else Primary.
-        SelectedWavelengthOption = prior < WavelengthOptions.Count ? prior : 0;
+        // Most edits do not touch the wavelengths: leave the list (and the ComboBox) alone.
+        if (WavelengthOptions.SequenceEqual(labels)) return;
+
+        int prior = SelectedWavelengthOption;
+        _refreshingOptions = true;
+        try
+        {
+            WavelengthOptions.Clear();
+            foreach (var l in labels) WavelengthOptions.Add(l);
+            // Restore prior selection if still in range; else Primary.
+            SelectedWavelengthOption = prior >= 0 && prior < WavelengthOptions.Count ? prior : 0;
+        }
+        finally { _refreshingOptions = false; }
     }
 
     /// <summary>
@@ -145,16 +162,14 @@ public partial class LayoutViewModel : ObservableObject
 
                 // Render at 3x for sharp display on high-DPI screens
                 const int scale = 3;
-                using var bitmap = new SkiaSharp.SKBitmap(w * scale, h * scale);
-                using var canvas = new SkiaSharp.SKCanvas(bitmap);
-                canvas.Clear(SkiaSharp.SKColors.White);
-                canvas.Scale(scale);
-                canvas.DrawPicture(skSvg.Picture);
-
-                using var image = SkiaSharp.SKImage.FromBitmap(bitmap);
-                using var data = image.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
-                using var stream = new System.IO.MemoryStream(data.ToArray());
-                LayoutImage = new Bitmap(stream);
+                // Draw straight into an Avalonia bitmap's pixels. The old path encoded the
+                // 4800x2400 raster as PNG and decoded it again — 0.3-0.6 s per render for nothing.
+                LayoutImage = SkiaRaster.Render(w * scale, h * scale, canvas =>
+                {
+                    canvas.Clear(SkiaSharp.SKColors.White);
+                    canvas.Scale(scale);
+                    canvas.DrawPicture(skSvg.Picture);
+                });
             }
 
             _dirty = false;

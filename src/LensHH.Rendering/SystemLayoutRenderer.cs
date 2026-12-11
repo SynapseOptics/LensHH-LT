@@ -323,7 +323,12 @@ namespace LensHH.Rendering
                         if (pts.Length > 0) pts.Append(" ");
                         pts.Append(F($"{rx:F2},{ry:F2}"));
                     }
-                    sb.AppendLine(F($"<polyline points=\"{pts}\" fill=\"none\" stroke=\"{color}\" stroke-width=\"0.7\" opacity=\"0.8\"/>"));
+                    // stroke-opacity, NOT opacity: an element-level opacity makes Skia draw each
+                    // ray through its own full-canvas offscreen layer. With ~50 rays at the app's
+                    // 3x raster size that cost 0.7-2.4 s per layout render (vs ~20 ms now) and
+                    // was the main cause of the lag after editing a lens cell. Same applies to
+                    // every renderer here: use fill-opacity / stroke-opacity.
+                    sb.AppendLine(F($"<polyline points=\"{pts}\" fill=\"none\" stroke=\"{color}\" stroke-width=\"0.7\" stroke-opacity=\"0.8\"/>"));
                     rayCountByField[fIdx] = (rayCountByField.TryGetValue(fIdx, out var rc) ? rc : 0) + 1;
                 }
                 else if (ray.Points.Count == 1)
@@ -334,8 +339,8 @@ namespace LensHH.Rendering
                     // Outline-only X-marker for failed-at-entry rays. Using
                     // a 4-px X (two crossed lines) instead of a filled dot
                     // so it's still visible against busy ray bundles.
-                    sb.AppendLine(F($"<line x1=\"{mx - 3:F1}\" y1=\"{my - 3:F1}\" x2=\"{mx + 3:F1}\" y2=\"{my + 3:F1}\" stroke=\"{color}\" stroke-width=\"1.2\" opacity=\"0.9\"/>"));
-                    sb.AppendLine(F($"<line x1=\"{mx - 3:F1}\" y1=\"{my + 3:F1}\" x2=\"{mx + 3:F1}\" y2=\"{my - 3:F1}\" stroke=\"{color}\" stroke-width=\"1.2\" opacity=\"0.9\"/>"));
+                    sb.AppendLine(F($"<line x1=\"{mx - 3:F1}\" y1=\"{my - 3:F1}\" x2=\"{mx + 3:F1}\" y2=\"{my + 3:F1}\" stroke=\"{color}\" stroke-width=\"1.2\" stroke-opacity=\"0.9\"/>"));
+                    sb.AppendLine(F($"<line x1=\"{mx - 3:F1}\" y1=\"{my + 3:F1}\" x2=\"{mx + 3:F1}\" y2=\"{my - 3:F1}\" stroke=\"{color}\" stroke-width=\"1.2\" stroke-opacity=\"0.9\"/>"));
                     stubCountByField[fIdx] = (stubCountByField.TryGetValue(fIdx, out var sc) ? sc : 0) + 1;
                 }
                 // Count == 0: nothing meaningful to draw, skip.
@@ -480,7 +485,7 @@ namespace LensHH.Rendering
             }
 
             pathPoints.Append(" Z");
-            sb.AppendLine(F($"<path d=\"{pathPoints}\" fill=\"#B8D4F0\" stroke=\"#4477AA\" stroke-width=\"0.8\" opacity=\"0.7\"/>"));
+            sb.AppendLine(F($"<path d=\"{pathPoints}\" fill=\"#B8D4F0\" stroke=\"#4477AA\" stroke-width=\"0.8\" fill-opacity=\"0.7\" stroke-opacity=\"0.7\"/>"));
         }
 
         private static void RenderScaleBar(StringBuilder sb, double scale,

@@ -2,6 +2,7 @@ using System;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Avalonia.Media.Imaging;
@@ -40,8 +41,13 @@ public partial class SpotDiagramViewModel : ObservableObject
 
     partial void OnSelectedWavelengthOptionChanged(int value)
     {
+        // Ignore the -1 the ComboBox writes back while its items are being refreshed,
+        // and the restore that follows — only a user's pick recomputes.
+        if (_refreshingOptions || value < 0) return;
         if (IsVisible) _ = Compute();
     }
+
+    private bool _refreshingOptions;
 
     private SpotDiagramResult[]? _lastResults;
     public SpotDiagramResult[]? LastResults => _lastResults;
@@ -64,24 +70,37 @@ public partial class SpotDiagramViewModel : ObservableObject
         RefreshWavelengthOptions();
     }
 
+    /// <summary>
+    /// Runs on EVERY system change (each committed cell edit), so it must be cheap: the list is
+    /// rebuilt only when the labels actually changed, and never triggers a compute. Labels come
+    /// from System, not AnalysisSystem — the turned copy has the same wavelengths, and asking
+    /// for it rebuilds the turned lens and re-runs the accurate semi-diameter solve.
+    /// </summary>
     private void RefreshWavelengthOptions()
     {
-        int prior = SelectedWavelengthOption;
-        WavelengthOptions.Clear();
-        WavelengthOptions.Add("Polychromatic");
+        var labels = new System.Collections.Generic.List<string> { "Polychromatic" };
         if (_session.System != null)
         {
-            var sys = _session.AnalysisSystem;
+            var sys = _session.System;
             for (int i = 0; i < sys.Wavelengths.Count; i++)
             {
                 double wl = sys.Wavelengths[i].Value;
                 bool isPrimary = i == sys.PrimaryWavelengthIndex;
-                string label = $"W{i + 1}: {LabelFormat.Wavelength(wl, sys.Wavelengths)}"
-                               + (isPrimary ? " (primary)" : "");
-                WavelengthOptions.Add(label);
+                labels.Add($"W{i + 1}: {LabelFormat.Wavelength(wl, sys.Wavelengths)}"
+                           + (isPrimary ? " (primary)" : ""));
             }
         }
-        SelectedWavelengthOption = prior < WavelengthOptions.Count ? prior : 0;
+        if (WavelengthOptions.SequenceEqual(labels)) return;
+
+        int prior = SelectedWavelengthOption;
+        _refreshingOptions = true;
+        try
+        {
+            WavelengthOptions.Clear();
+            foreach (var l in labels) WavelengthOptions.Add(l);
+            SelectedWavelengthOption = prior >= 0 && prior < WavelengthOptions.Count ? prior : 0;
+        }
+        finally { _refreshingOptions = false; }
     }
 
     [RelayCommand]

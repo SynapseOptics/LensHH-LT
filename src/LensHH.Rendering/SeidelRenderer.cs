@@ -121,7 +121,7 @@ namespace LensHH.Rendering
                     double barX = colX + innerPad + k * slotWidth + (slotWidth - barWidth) / 2.0;
                     double barH = Math.Abs(val) / maxVal * (ph / 2.0);
                     double barY = val >= 0 ? zeroY - barH : zeroY;
-                    sb.AppendLine(F($"<rect x=\"{barX:F1}\" y=\"{barY:F1}\" width=\"{barWidth:F1}\" height=\"{barH:F1}\" fill=\"{CoeffColors[k]}\" opacity=\"0.92\"/>"));
+                    sb.AppendLine(F($"<rect x=\"{barX:F1}\" y=\"{barY:F1}\" width=\"{barWidth:F1}\" height=\"{barH:F1}\" fill=\"{CoeffColors[k]}\" fill-opacity=\"0.92\"/>"));
                 }
             }
 
@@ -137,7 +137,7 @@ namespace LensHH.Rendering
             for (int k = 0; k < numCoef; k++)
             {
                 int lx = legStartX + k * legendItemWidth;
-                sb.AppendLine(F($"<rect x=\"{lx}\" y=\"{legY}\" width=\"{legSwatchW}\" height=\"{legSwatchH}\" fill=\"{CoeffColors[k]}\" opacity=\"0.92\"/>"));
+                sb.AppendLine(F($"<rect x=\"{lx}\" y=\"{legY}\" width=\"{legSwatchW}\" height=\"{legSwatchH}\" fill=\"{CoeffColors[k]}\" fill-opacity=\"0.92\"/>"));
                 sb.AppendLine(F($"<text x=\"{lx + legSwatchW + legGap}\" y=\"{legY + legSwatchH - 2}\" font-size=\"9\" fill=\"#333\">{CoeffNames[k]}</text>"));
             }
 
@@ -228,7 +228,7 @@ namespace LensHH.Rendering
                 double barH = Math.Abs(values[g]) / maxVal * (ph / 2.0);
                 double barY = values[g] >= 0 ? zeroY - barH : zeroY;
 
-                sb.AppendLine(F($"<rect x=\"{barX:F1}\" y=\"{barY:F1}\" width=\"{barWidth:F1}\" height=\"{barH:F1}\" fill=\"{colors[g]}\" opacity=\"0.85\"/>"));
+                sb.AppendLine(F($"<rect x=\"{barX:F1}\" y=\"{barY:F1}\" width=\"{barWidth:F1}\" height=\"{barH:F1}\" fill=\"{colors[g]}\" fill-opacity=\"0.85\"/>"));
 
                 // Label
                 int labelX = (int)(barX + barWidth / 2);
