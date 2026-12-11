@@ -36,7 +36,7 @@ public abstract record Tolerance(int Surface)
     /// <summary>Sag of a Standard or Even Asphere surface's shape (no departure) at height <paramref name="h"/>.</summary>
     internal static double Sag(Surface s, double h, double curvature) =>
         SystemLayout.ComputeSag(h, curvature, s.Conic,
-            s.Type == SurfaceType.EvenAsphere ? s.AsphericCoefficients : null);
+            s.HasEvenAsphereSag ? s.AsphericCoefficients : null);
 }
 
 /// <summary>

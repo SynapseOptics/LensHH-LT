@@ -22,7 +22,7 @@ public partial class SetClearParameterVariablesViewModel : ObservableObject
     public string Title => "Set/Clear Surface Parameter Variables";
 
     // Surface type combo — which parameter family to edit.
-    public List<string> SurfaceTypeOptions { get; } = new() { "Even Asphere", "Paraxial", "ABCD" };
+    public List<string> SurfaceTypeOptions { get; } = new() { "Even Asphere", "Paraxial", "ABCD", "Binary 2 phase" };
     [ObservableProperty] private int _surfaceTypeIndex = 2;  // default ABCD
 
     // Parameter combo — repopulated when the surface type changes.
@@ -71,6 +71,10 @@ public partial class SetClearParameterVariablesViewModel : ObservableObject
                 foreach (var n in new[] { "A", "B", "C", "D" })
                     ParameterOptions.Add(n);
                 break;
+            case SurfaceParamKind.Binary2:
+                for (int t = 1; t <= LensHH.Core.Models.Binary2Phase.MaxTerms; t++)
+                    ParameterOptions.Add("A" + t);
+                break;
         }
         ParameterIndex = 0;
     }
@@ -83,17 +87,10 @@ public partial class SetClearParameterVariablesViewModel : ObservableObject
         int p = Math.Max(0, ParameterIndex);
         bool set = IsSet;   // false = Clear
 
-        SurfaceType targetType = kind switch
-        {
-            SurfaceParamKind.EvenAsphere => SurfaceType.EvenAsphere,
-            SurfaceParamKind.Paraxial => SurfaceType.Paraxial,
-            _ => SurfaceType.Abcd
-        };
-
         for (int i = s1; i <= s2; i++)
         {
             var surf = _session.System.Surfaces[i];
-            if (surf.Type != targetType) continue;
+            if (!SurfaceParamKinds.Applies(kind, surf)) continue;
 
             switch (kind)
             {
@@ -105,6 +102,9 @@ public partial class SetClearParameterVariablesViewModel : ObservableObject
                     break;
                 case SurfaceParamKind.Abcd:
                     if (p < surf.ParameterVariable.Length) surf.ParameterVariable[p] = set;
+                    break;
+                case SurfaceParamKind.Binary2:
+                    surf.ParameterVariable[LensHH.Core.Models.Binary2Phase.CoefficientParameter(p + 1) - 1] = set;
                     break;
             }
         }

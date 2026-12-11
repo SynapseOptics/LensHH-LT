@@ -58,15 +58,17 @@
           <MenuItem Header="Zemax (.zmx)..." Click="ExportZmx_Click"
                     ToolTip.Tip="A lens that is not rotationally symmetric, such as a Monte Carlo trial, has each field written at +y, +x, −y and −x" />
           <MenuItem Header="Code V (.seq)..." Click="ExportCodeV_Click" IsEnabled="{Binding IsPlainCentred}"
-                    ToolTip.Tip="For a centred lens: not one with coordinate breaks, Zernike departures or glass offsets"
+                    ToolTip.Tip="For a centred lens: not one with coordinate breaks, Zernike departures, glass offsets or a diffractive surface"
                     ToolTip.ShowOnDisabled="True" />
           <MenuItem Header="OSLO (.len)..." Click="ExportOslo_Click" IsEnabled="{Binding IsPlainCentred}"
-                    ToolTip.Tip="For a centred lens: not one with coordinate breaks, Zernike departures or glass offsets"
+                    ToolTip.Tip="For a centred lens: not one with coordinate breaks, Zernike departures, glass offsets or a diffractive surface"
                     ToolTip.ShowOnDisabled="True" />
           <MenuItem Header="Optalix (.otx)..." Click="ExportOptalix_Click" IsEnabled="{Binding IsPlainCentred}"
-                    ToolTip.Tip="For a centred lens: not one with coordinate breaks, Zernike departures or glass offsets"
+                    ToolTip.Tip="For a centred lens: not one with coordinate breaks, Zernike departures, glass offsets or a diffractive surface"
                     ToolTip.ShowOnDisabled="True" />
-          <MenuItem Header="Optiland (.json)..." Click="ExportOptiland_Click" />
+          <MenuItem Header="Optiland (.json)..." Click="ExportOptiland_Click" IsEnabled="{Binding HasNoDiffractive}"
+                    ToolTip.Tip="Not yet for a lens with a diffractive surface: export it as Zemax"
+                    ToolTip.ShowOnDisabled="True" />
         </MenuItem>
         <Separator />
         <MenuItem Header="Sample _Lenses..." Click="OpenSamples_Click" />
@@ -1073,12 +1075,17 @@
               <Button Content="Close Tab" Click="CloseSeidelTab_Click" Width="70" FontSize="11" />
             </StackPanel>
             <Border Background="White" Margin="4">
+              <Grid>
               <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
                 <Image Source="{Binding Seidel.PlotImage}"
                        Stretch="None"
                        HorizontalAlignment="Left"
                        VerticalAlignment="Top" />
               </ScrollViewer>
+              <TextBlock Text="{Binding Seidel.Message}" IsVisible="{Binding Seidel.HasMessage}"
+                         TextWrapping="Wrap" MaxWidth="520" FontSize="14" Foreground="#555"
+                         HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" />
+              </Grid>
             </Border>
           </DockPanel>
           <Border Background="#80FFFFFF" IsVisible="{Binding Seidel.IsBusy}"

@@ -118,12 +118,17 @@ public partial class MainViewModel : ObservableObject
     /// </summary>
     public bool IsPlainCentred => _session.IsPlainCentred;
 
+    /// <summary>The lens has no diffractive (Binary 2) surface, so the Optiland export, which does not
+    /// carry the phase yet, is offered.</summary>
+    public bool HasNoDiffractive => !_session.System.HasDiffractiveSurface;
+
     /// <summary>A lens the same in every direction goes back to +y, quietly: its analyses are recomputed for the change anyway.</summary>
     private void RefreshFieldDirections()
     {
         OnPropertyChanged(nameof(ShowFieldDirections));
         OnPropertyChanged(nameof(IsCentred));
         OnPropertyChanged(nameof(IsPlainCentred));
+        OnPropertyChanged(nameof(HasNoDiffractive));
         if (!ShowFieldDirections && FieldDirectionIndex != 0)
         {
             _quietDirection = true;

@@ -10,7 +10,21 @@ namespace LensHH.App.ViewModels;
 /// <summary>The surface-parameter families this bulk tool can vary/bound. Each maps to a distinct
 /// storage on <see cref="LensHH.Core.Models.Surface"/>: Even Asphere → AsphericVariable/Min/Max[k];
 /// Paraxial → FocalLengthVariable + FocalPowerMin/Max (diopters); ABCD → ParameterVariable/Min/Max[k].</summary>
-public enum SurfaceParamKind { EvenAsphere, Paraxial, Abcd }
+public enum SurfaceParamKind { EvenAsphere, Paraxial, Abcd, Binary2 }
+
+/// <summary>Which surfaces a <see cref="SurfaceParamKind"/> edits. Even Asphere also covers the sag terms
+/// of a Binary 2 (its sag is an even asphere); Binary 2 means its phase terms A1..A8.</summary>
+public static class SurfaceParamKinds
+{
+    public static bool Applies(SurfaceParamKind kind, LensHH.Core.Models.Surface s) => kind switch
+    {
+        SurfaceParamKind.EvenAsphere => s.HasEvenAsphereSag,
+        SurfaceParamKind.Paraxial => s.Type == SurfaceType.Paraxial,
+        SurfaceParamKind.Abcd => s.Type == SurfaceType.Abcd,
+        SurfaceParamKind.Binary2 => s.Type == SurfaceType.Binary2,
+        _ => false,
+    };
+}
 
 /// <summary>
 /// Bulk "Surface Parameter Constraints" dialog (Variable Editor). Sets a chosen surface-type
@@ -27,7 +41,7 @@ public partial class SetParameterConstraintViewModel : ObservableObject
     public string Title => "Surface Parameter Constraints";
 
     // Surface type combo — which parameter family to edit.
-    public List<string> SurfaceTypeOptions { get; } = new() { "Even Asphere", "Paraxial", "ABCD" };
+    public List<string> SurfaceTypeOptions { get; } = new() { "Even Asphere", "Paraxial", "ABCD", "Binary 2 phase" };
     [ObservableProperty] private int _surfaceTypeIndex = 2;  // default ABCD
 
     // Parameter combo — repopulated when the surface type changes.
@@ -88,6 +102,10 @@ public partial class SetParameterConstraintViewModel : ObservableObject
                 foreach (var n in new[] { "A", "B", "C", "D" })
                     ParameterOptions.Add(n);
                 break;
+            case SurfaceParamKind.Binary2:
+                for (int t = 1; t <= LensHH.Core.Models.Binary2Phase.MaxTerms; t++)
+                    ParameterOptions.Add("A" + t);
+                break;
         }
         ParameterIndex = 0;
     }
@@ -108,17 +126,10 @@ public partial class SetParameterConstraintViewModel : ObservableObject
             if (IsMaxEnabled && double.TryParse(MaxText, out double xv)) max = xv;
         }
 
-        SurfaceType targetType = kind switch
-        {
-            SurfaceParamKind.EvenAsphere => SurfaceType.EvenAsphere,
-            SurfaceParamKind.Paraxial => SurfaceType.Paraxial,
-            _ => SurfaceType.Abcd
-        };
-
         for (int i = s1; i <= s2; i++)
         {
             var surf = _session.System.Surfaces[i];
-            if (surf.Type != targetType) continue;
+            if (!SurfaceParamKinds.Applies(kind, surf)) continue;
 
             switch (kind)
             {
@@ -143,6 +154,14 @@ public partial class SetParameterConstraintViewModel : ObservableObject
                         surf.ParameterMax[p] = max;
                     }
                     break;
+                case SurfaceParamKind.Binary2:
+                {
+                    int slot = LensHH.Core.Models.Binary2Phase.CoefficientParameter(p + 1) - 1;
+                    surf.ParameterVariable[slot] = setVar;
+                    surf.ParameterMin[slot] = min;
+                    surf.ParameterMax[slot] = max;
+                    break;
+                }
             }
         }
 

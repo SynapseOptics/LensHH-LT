@@ -566,7 +566,7 @@ public static class ElementDrawings
             double? decentre = given.DecentreMm
                                ?? (decentres.Count == 0 ? null : decentres.Max(i => Math.Max(Math.Abs(i.Min), Math.Abs(i.Max))));
             var conic = Item(Find<ConicChange>(k => k.Surface == s));
-            var polynomial = surface.Type == SurfaceType.EvenAsphere ? surface.AsphericCoefficients : Array.Empty<double>();
+            var polynomial = surface.HasEvenAsphereSag ? surface.AsphericCoefficients : Array.Empty<double>();
             bool aspheric = surface.Conic != 0.0 || polynomial.Any(a => a != 0.0);
             if (conic != null && !aspheric)
                 warnings.Add($"surface {s}: a conic tolerance on a sphere is not drawn");

@@ -22,6 +22,10 @@ public partial class SeidelViewModel : ObservableObject
     [ObservableProperty] private bool _useVignettingFactors;
     [ObservableProperty] private bool _isBusy;
 
+    /// <summary>Why there is no chart (e.g. a lens with a diffractive surface); null when there is one.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasMessage))] private string? _message;
+    public bool HasMessage => !string.IsNullOrEmpty(Message);
+
     private SeidelResult? _lastResult;
     public SeidelResult? LastResult => _lastResult;
 
@@ -44,16 +48,22 @@ public partial class SeidelViewModel : ObservableObject
                 SeidelCalculator.Calculate(system, glassMgr));
 
             _lastResult = result;
+            Message = null;
 
             // The bar chart already includes the SUM column, so a separate
             // totals plot would duplicate information.
             string svg = SeidelRenderer.Render(result, "Seidel Aberration Coefficients");
             RenderSvgToBitmap(svg);
         }
-        catch
+        catch (Exception ex)
         {
+            // Say why instead of leaving a blank tab. InvalidOperationException carries a message
+            // written for the user (e.g. the diffractive-surface refusal).
             _lastResult = null;
             PlotImage = null;
+            Message = ex is InvalidOperationException
+                ? ex.Message
+                : "Seidel coefficients could not be computed: " + ex.Message;
         }
         finally
         {

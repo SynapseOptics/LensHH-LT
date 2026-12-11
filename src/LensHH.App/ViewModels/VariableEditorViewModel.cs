@@ -171,8 +171,8 @@ public partial class VariableEditorViewModel : ObservableObject
             // switched to ABCD) must NOT show a bogus Curvature/Conic/Aspheric row. Mirrors the
             // LocalOptimizer.CollectVariables gate. (For ABCD the aspheric slots alias A/B/C/D,
             // so a stale AsphericVariable would also be wrong.)
-            bool usesCurvatureConic = s.Type == SurfaceType.Standard || s.Type == SurfaceType.EvenAsphere;
-            bool usesAspheric = s.Type == SurfaceType.EvenAsphere;
+            bool usesCurvatureConic = s.Type == SurfaceType.Standard || s.HasEvenAsphereSag;
+            bool usesAspheric = s.HasEvenAsphereSag;
             // Skip base variables that are owned by the multi-configuration editor: their
             // variability + bounds live per configuration (shown as separate config rows below).
             if (usesCurvatureConic && s.CurvatureVariable && !Owned(s.Index, SurfaceConfigParam.Curvature))
@@ -264,6 +264,19 @@ public partial class VariableEditorViewModel : ObservableObject
                     int slot = k; // capture per iteration
                     if (s.ParameterVariable[slot])
                         Variables.Add(new VariableRowViewModel(num++, "ABCD " + abcdNames[slot], s.Index,
+                            () => s.ParameterMin[slot], () => s.ParameterMax[slot],
+                            v => s.ParameterMin[slot] = v, v => s.ParameterMax[slot] = v));
+                }
+            }
+
+            // Binary 2: the active phase terms A1..AN (slots 1..N), matching the optimizer's gate.
+            if (s.Type == SurfaceType.Binary2)
+            {
+                for (int term = 1; term <= Binary2Phase.TermCount(s); term++)
+                {
+                    int slot = Binary2Phase.CoefficientParameter(term) - 1;
+                    if (s.ParameterVariable[slot])
+                        Variables.Add(new VariableRowViewModel(num++, $"Phase A{term}", s.Index,
                             () => s.ParameterMin[slot], () => s.ParameterMax[slot],
                             v => s.ParameterMin[slot] = v, v => s.ParameterMax[slot] = v));
                 }

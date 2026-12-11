@@ -2,6 +2,34 @@
 
 All notable changes to LensHH-LT and the LensHH-LT-Engine.
 
+## Unreleased
+
+### New
+
+- **Binary 2 diffractive surfaces.** A new surface type: an even asphere carrying a rotationally
+  symmetric diffractive phase φ = M·Σ Aᵢ (r/R)²ⁱ, up to 8 terms, as on hybrid refractive/diffractive
+  lenses. Real rays are bent by the grating equation and gain the phase in their optical path, so
+  OPD, MTF, PSF and the wavefront analyses include it; the paraxial data include its power, which
+  scales with wavelength. Edited on the new **Diffractive** tab of the surface Properties dialog;
+  each active term can be an optimization variable (also in the bulk parameter dialogs, family
+  **Binary 2 phase**). CLI `surface diffractive`, MCP `set_diffractive`, API `SetDiffractive`.
+  Read from and written to `.zmx` (`TYPE BINARY_2`). A lens with a diffractive surface runs on the
+  CPU. Seidel and Buchdahl coefficients are not computed for it yet (the Seidel tab says so), and
+  the Code V, OSLO, Optalix and Optiland exports refuse it rather than drop the phase.
+
+### Fixed
+
+- **Edmund plastic hybrid aspheres in the stock catalog** (16 lenses) were stored without their
+  diffractive phase, so they were analysed — and found by focal length — about 5–6 % long. They now
+  carry it, and their catalog focal lengths are the nominal 9, 12, 15, 20 and 30 mm.
+- **AOID, AOED, AOIR, AOER** (angle of incidence / exitance at a surface) returned 0 and so did
+  nothing in a merit function. They now return the angle, in degrees or radians, with analytic
+  derivatives.
+- **Seidel tab** showed a blank chart when the coefficients could not be computed; it now says why.
+- **Lag after editing a lens cell**: the layout and spot-diagram views redrew far more slowly than
+  needed on every edit (up to a few seconds on large lenses). They now redraw in tens of
+  milliseconds.
+
 ## 1.0.164 — 2026-11-13
 
 ### New

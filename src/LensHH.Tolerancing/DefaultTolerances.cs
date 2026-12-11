@@ -61,14 +61,18 @@ public static class DefaultTolerances
         for (int s = 1; s <= last; s++)
         {
             var surface = lens.System.Surfaces[s];
-            if (surface.Type != SurfaceType.Standard && surface.Type != SurfaceType.EvenAsphere) continue;
+            if (surface.Type != SurfaceType.Standard && !surface.HasEvenAsphereSag) continue;
+            bool diffractive = surface.Type == SurfaceType.Binary2;
             bool refracts = surface.IsMirror || Math.Abs(lens.Nd[s] - lens.Nd[s - 1]) > 1e-9;
-            if (!refracts) continue;
+            if (!refracts && !diffractive) continue;
             items.Add(ToleranceItem.Symmetric(new PowerFringes(s, testWavelengthUm), g.Fringes));
-            items.Add(ToleranceItem.Symmetric(new SurfaceIrregularity(s, testWavelengthUm), g.IrregularityFringes));
+            // Irregularity is a Zernike departure, whose parameter slots a Binary 2 uses for its phase.
+            if (!diffractive)
+                items.Add(ToleranceItem.Symmetric(new SurfaceIrregularity(s, testWavelengthUm), g.IrregularityFringes));
             items.Add(ToleranceItem.Symmetric(new SurfaceTilt(s, Axis.X), g.SurfaceTiltDeg));
             items.Add(ToleranceItem.Symmetric(new SurfaceTilt(s, Axis.Y), g.SurfaceTiltDeg));
-            if (surface.Conic != 0.0 || (surface.Type == SurfaceType.EvenAsphere && surface.AsphericCoefficients.Any(a => a != 0.0)))
+            // A decentre matters on any surface that is not a sphere, the diffractive phase included.
+            if (diffractive || surface.Conic != 0.0 || (surface.HasEvenAsphereSag && surface.AsphericCoefficients.Any(a => a != 0.0)))
             {
                 items.Add(ToleranceItem.Symmetric(new SurfaceDecentre(s, Axis.X), g.SurfaceDecentreMm));
                 items.Add(ToleranceItem.Symmetric(new SurfaceDecentre(s, Axis.Y), g.SurfaceDecentreMm));

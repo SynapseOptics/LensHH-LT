@@ -224,6 +224,52 @@ public partial class ZernikeTermRow : ObservableObject
     }
 }
 
+/// <summary>One phase term A_i of a Binary 2 surface (Diffractive tab row).</summary>
+public partial class Binary2TermRow : ObservableObject
+{
+    private readonly Surface _surface;
+    private readonly int _term;           // 1..MaxTerms
+    private readonly Action<int> _onEdited;
+
+    public Binary2TermRow(Surface surface, int term, Action<int> onEdited)
+    {
+        _surface = surface;
+        _term = term;
+        _onEdited = onEdited;
+    }
+
+    private int Slot => Binary2Phase.CoefficientParameter(_term) - 1;   // 0-based Parameters index
+
+    public string Label => $"A{_term}";
+    public string Power => $"ρ^{2 * _term}";
+
+    /// <summary>Invariant-culture text, so "-1.5e-3" parses on every locale.</summary>
+    public string Value
+    {
+        get => _surface.Parameters[Slot].ToString("G10", CultureInfo.InvariantCulture);
+        set
+        {
+            if (string.IsNullOrWhiteSpace(value)) _surface.Parameters[Slot] = 0;
+            else if (double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double v)
+                     && !double.IsNaN(v) && !double.IsInfinity(v))
+                _surface.Parameters[Slot] = v;
+            OnPropertyChanged();
+            _onEdited(_term);
+        }
+    }
+
+    public bool IsVariable
+    {
+        get => _surface.ParameterVariable[Slot];
+        set { _surface.ParameterVariable[Slot] = value; OnPropertyChanged(); }
+    }
+
+    /// <summary>False for a term beyond N: shown dimmed, since the trace ignores it.</summary>
+    public bool IsActive => _term <= Binary2Phase.TermCount(_surface);
+    public double RowOpacity => IsActive ? 1.0 : 0.45;
+    public void RefreshActive() { OnPropertyChanged(nameof(IsActive)); OnPropertyChanged(nameof(RowOpacity)); }
+}
+
 /// <summary>
 /// ViewModel for the Surface Properties modal dialog (tabbed).
 /// </summary>
@@ -234,7 +280,83 @@ public partial class SurfacePropertiesViewModel : ObservableObject
 
     public int SurfaceIndex => _surface.Index;
     public string Title => $"Surface {_surface.Index} Properties";
-    public bool IsEvenAsphere => _surface.Type == SurfaceType.EvenAsphere;
+    /// <summary>True when the surface's sag carries even-asphere terms (Even Asphere, and Binary 2,
+    /// whose sag is an even asphere) — drives the Even Asphere tab's visibility.</summary>
+    public bool IsEvenAsphere => _surface.HasEvenAsphereSag;
+    /// <summary>True for a Binary 2 diffractive surface — drives the Diffractive tab.</summary>
+    public bool IsBinary2 => _surface.Type == SurfaceType.Binary2;
+
+    // ── Binary 2 diffractive phase  φ = M · Σ A_i (r/R)^{2i}  (Binary2Phase owns the layout) ──
+    /// <summary>Diffraction order M.</summary>
+    public int DiffractionOrder
+    {
+        get => Binary2Phase.Order(_surface);
+        set
+        {
+            _surface.SetSetting(Binary2Phase.OrderSetting, value);
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(DiffractiveFocalText));
+        }
+    }
+
+    /// <summary>Number of active phase terms N (0..8). Terms beyond N are ignored by the trace.</summary>
+    public int PhaseTermCount
+    {
+        get => Binary2Phase.TermCount(_surface);
+        set
+        {
+            _surface.SetSetting(Binary2Phase.TermCountSetting, Math.Clamp(value, 0, Binary2Phase.MaxTerms));
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(DiffractiveFocalText));
+            if (_binary2Terms != null) foreach (var t in _binary2Terms) t.RefreshActive();
+        }
+    }
+
+    /// <summary>Normalization radius R (lens units, &gt; 0).</summary>
+    public double PhaseNormRadius
+    {
+        get => Binary2Phase.NormRadius(_surface);
+        set
+        {
+            if (value > 0 && !double.IsInfinity(value))
+                _surface.SetParameter(Binary2Phase.NormRadiusParameter, value);
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(DiffractiveFocalText));
+        }
+    }
+
+    private List<Binary2TermRow>? _binary2Terms;
+    /// <summary>A1..A8 (radians at r = R).</summary>
+    public List<Binary2TermRow> Binary2Terms => _binary2Terms ??=
+        Enumerable.Range(1, Binary2Phase.MaxTerms)
+            .Select(i => new Binary2TermRow(_surface, i, OnBinary2TermEdited))
+            .ToList();
+
+    private void OnBinary2TermEdited(int term)
+    {
+        // Entering a non-zero term past N switches it on: the trace ignores terms beyond N, and a
+        // value that silently does nothing is the worse surprise.
+        if (term > PhaseTermCount && Binary2Phase.Coefficient(_surface, term) != 0)
+            PhaseTermCount = term;
+        OnPropertyChanged(nameof(DiffractiveFocalText));
+    }
+
+    /// <summary>The phase's own paraxial focal length at the primary wavelength (from A1 alone).</summary>
+    public string DiffractiveFocalText
+    {
+        get
+        {
+            var sys = _session.System;
+            int pw = sys.PrimaryWavelengthIndex;
+            if (pw < 0 || pw >= sys.Wavelengths.Count) return "";
+            double lambdaUm = sys.Wavelengths[pw].Value;
+            double k = Binary2Phase.ParaxialPower(_surface, lambdaUm * 1e-3);
+            string wl = lambdaUm.ToString("0.####", CultureInfo.InvariantCulture) + " µm";
+            return k == 0
+                ? $"No diffractive power at {wl} (A1 = 0 or no active terms)."
+                : $"Diffractive focal length at {wl}: {(1.0 / k).ToString("G6", CultureInfo.InvariantCulture)} (from A1)";
+        }
+    }
     /// <summary>True for a Paraxial (ideal thin lens) surface — drives the
     /// Focal Length tab's visibility (its only shape parameter).</summary>
     public bool IsParaxial => _surface.Type == SurfaceType.Paraxial;

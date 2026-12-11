@@ -217,6 +217,20 @@ The MCP server exposes the same via `edit_surface` (`property="type"` →
 (`property="focal_power"`, `min`/`max` in diopters); the C# API adds
 `SetSurface(..., focalLength:)` and `SetFocalLengthVariable(index, minPower, maxPower)`.
 
+**Binary 2 (diffractive) surfaces.** Give a surface a diffractive phase
+`φ = M·Σ Aᵢ (r/R)²ⁱ` (radians, at most 8 terms) and make its terms variables:
+
+```bash
+surface diffractive 1 order=1 radius=1 a=-29.345,-0.2434 vary=1   # converts surface 1, keeps its sag
+surface set-asphere 1 0 -4.43e-6                                     # sag terms: the surface stays Binary 2
+```
+
+`a=` replaces all terms and sets their count; a negative `A1` with order 1 is a
+positive lens. The MCP server has `set_diffractive` (`order`, `normRadius`,
+`coefficients`, `variables`), and `get_surface` lists the phase; the C# API has
+`SetDiffractive(index, order, normRadius, coefficients)`. Only the Zemax export
+carries the phase; the other exports refuse a lens that has one.
+
 **Which engine will this run use?** (new in 1.0.152)
 
 `optimize preview` answers the same question the GUI's **Preview** button does,

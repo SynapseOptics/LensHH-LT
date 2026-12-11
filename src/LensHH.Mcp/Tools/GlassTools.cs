@@ -157,7 +157,7 @@ namespace LensHH.Mcp.Tools
                 var s = sys.Surfaces[i];
                 if (string.IsNullOrEmpty(s.Material)) { skippedAir++; continue; }
                 if (s.Material.Equals("MIRROR", StringComparison.OrdinalIgnoreCase)) { skippedMirror++; continue; }
-                if (s.Type == LensHH.Core.Enums.SurfaceType.EvenAsphere) { skippedAspheric++; continue; }
+                if (s.HasEvenAsphereSag) { skippedAspheric++; continue; }
 
                 var existing = sys.GlassSubstitutions.FirstOrDefault(gs => gs.SurfaceIndex == i);
                 if (existing != null)

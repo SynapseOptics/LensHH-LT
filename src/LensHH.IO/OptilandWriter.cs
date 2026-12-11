@@ -71,6 +71,8 @@ namespace LensHH.Core.IO
         public static OptilandExport Write(OpticalSystem system, string filePath, GlassCatalogManager? glassMgr = null,
                                            bool install = true)
         {
+            if (LensSymmetry.DiffractiveRefusal(system, "Optiland") is string refusal)
+                throw new InvalidOperationException(refusal);
             var sb = new StringBuilder();
             string indent = "    ";
             var materials = Materials(system, glassMgr, out var ymls);

@@ -656,6 +656,53 @@
           </StackPanel>
         </ScrollViewer>
       </TabItem>
+
+      <!-- ═══ Diffractive Tab (Binary 2) ═══ -->
+      <TabItem Header="Diffractive" IsVisible="{Binding IsBinary2}">
+        <ScrollViewer>
+          <StackPanel Margin="12" Spacing="8">
+            <TextBlock Text="Binary 2 diffractive phase φ = M · Σ A_i · ρ^(2i), ρ = r / R, in radians. The sag is an even asphere (Radius, Conic and the Even Asphere tab). A negative A1 with M = 1 is a positive lens. Seidel coefficients are not computed for a lens with a diffractive surface; optimization runs on the CPU."
+                       TextWrapping="Wrap" FontSize="12" Foreground="#666" />
+            <DockPanel>
+              <TextBlock Text="Diffraction order M:" Width="170" VerticalAlignment="Center" />
+              <NumericUpDown Value="{Binding DiffractionOrder}" Minimum="-10" Maximum="10" Increment="1"
+                             FormatString="0" Width="120" HorizontalAlignment="Left" />
+            </DockPanel>
+            <DockPanel>
+              <TextBlock Text="Number of terms N:" Width="170" VerticalAlignment="Center" />
+              <NumericUpDown Value="{Binding PhaseTermCount}" Minimum="0" Maximum="8" Increment="1"
+                             FormatString="0" Width="120" HorizontalAlignment="Left" />
+            </DockPanel>
+            <DockPanel>
+              <TextBlock Text="Normalization radius R:" Width="170" VerticalAlignment="Center" />
+              <TextBox Text="{Binding PhaseNormRadius, UpdateSourceTrigger=LostFocus}" Width="160" HorizontalAlignment="Left" />
+            </DockPanel>
+            <TextBlock Text="{Binding DiffractiveFocalText}" FontSize="12" Margin="0,2" />
+            <Grid ColumnDefinitions="50,70,200,70" Margin="0,4,0,0">
+              <TextBlock Grid.Column="0" Text="Term" FontWeight="SemiBold" />
+              <TextBlock Grid.Column="1" Text="Power" FontWeight="SemiBold" />
+              <TextBlock Grid.Column="2" Text="Coefficient (rad)" FontWeight="SemiBold" />
+              <TextBlock Grid.Column="3" Text="Variable" FontWeight="SemiBold" HorizontalAlignment="Center" />
+            </Grid>
+            <ItemsControl ItemsSource="{Binding Binary2Terms}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:Binary2TermRow">
+                  <Grid ColumnDefinitions="50,70,200,70" Margin="0,1">
+                    <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="{Binding Power}" VerticalAlignment="Center" />
+                    <TextBox Grid.Column="2" Text="{Binding Value, UpdateSourceTrigger=LostFocus}"
+                             Opacity="{Binding RowOpacity}" />
+                    <CheckBox Grid.Column="3" IsChecked="{Binding IsVariable}" IsEnabled="{Binding IsActive}"
+                              HorizontalAlignment="Center" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="Terms beyond N are ignored by the trace and cannot be variables. Entering a non-zero value past N raises N."
+                       TextWrapping="Wrap" FontSize="11" Foreground="#888" />
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
     </TabControl>
   </DockPanel>
 </Window>

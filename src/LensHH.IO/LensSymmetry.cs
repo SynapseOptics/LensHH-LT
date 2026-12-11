@@ -45,12 +45,25 @@ namespace LensHH.Core.IO
         /// </summary>
         public static string? CentredFormatRefusal(OpticalSystem? system, string formatName)
         {
+            if (DiffractiveRefusal(system, formatName) is string diffractive) return diffractive;
             var extras = Extras(system);
             if (extras.Count == 0) return null;
             string what = extras.Count == 1 ? extras[0]
                 : string.Join(", ", extras.GetRange(0, extras.Count - 1)) + " and " + extras[extras.Count - 1];
             return $"This lens has {what}, which {formatName} files don't hold, so it can't be exported as "
                  + $"{formatName}. Export it as Zemax or Optiland, which hold them.";
+        }
+
+        /// <summary>
+        /// Why <paramref name="formatName"/> can't carry the lens's diffractive (Binary 2) surface, or
+        /// null when the lens has none. Only the Zemax file holds the phase; writing the surface as
+        /// the bare asphere would give a different lens, so every other form refuses.
+        /// </summary>
+        public static string? DiffractiveRefusal(OpticalSystem? system, string formatName)
+        {
+            if (system == null || !system.HasDiffractiveSurface) return null;
+            return $"This lens has a diffractive (Binary 2) surface, which can't be written as {formatName} "
+                 + "without losing its phase. Export it as Zemax, which holds it.";
         }
 
         private static List<string> Extras(OpticalSystem? system)
@@ -67,6 +80,7 @@ namespace LensHH.Core.IO
             if (breaks) extras.Add("coordinate breaks");
             if (zernike) extras.Add("Zernike departures");
             if (offsets) extras.Add("glass offsets");
+            if (system.HasDiffractiveSurface) extras.Add("a diffractive surface");
             return extras;
         }
     }

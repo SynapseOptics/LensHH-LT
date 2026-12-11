@@ -440,6 +440,23 @@ namespace LensHH.API
             }
         }
 
+        /// <summary>
+        /// Make a surface diffractive (Binary 2) or change its phase φ = M·Σ A_i (r/R)^{2i}, in radians.
+        /// A Standard or Even Asphere surface converts, keeping its sag. Null arguments keep their
+        /// values; <paramref name="coefficients"/> (A1, A2, ..., at most 8) replaces all terms and sets
+        /// their count. A negative A1 with order 1 is a positive lens.
+        /// </summary>
+        /// <exception cref="InvalidOperationException">The surface can't take a phase, or a value is invalid.</exception>
+        public void SetDiffractive(int surfaceIndex, int? order = null, double? normRadius = null,
+            System.Collections.Generic.IReadOnlyList<double>? coefficients = null)
+        {
+            EnsureSystem();
+            if (surfaceIndex < 1 || surfaceIndex >= _system!.Surfaces.Count - 1)
+                throw new ArgumentOutOfRangeException(nameof(surfaceIndex));
+            if (Binary2Phase.Set(_system.Surfaces[surfaceIndex], order, normRadius, coefficients) is string why)
+                throw new InvalidOperationException(why);
+        }
+
         /// <summary>Set semi-diameter mode for a surface (Auto or Fixed).</summary>
         public void SetSemiDiameterMode(int surfaceIndex, SemiDiameterMode mode)
         {

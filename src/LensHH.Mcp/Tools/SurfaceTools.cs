@@ -500,8 +500,13 @@ namespace LensHH.Mcp.Tools
                     else if (value.Equals("even_asphere", StringComparison.OrdinalIgnoreCase) ||
                              value.Equals("evenasphere", StringComparison.OrdinalIgnoreCase))
                         s.Type = SurfaceType.EvenAsphere;
+                    else if (value.Equals("binary2", StringComparison.OrdinalIgnoreCase) ||
+                             value.Equals("binary_2", StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (Binary2Phase.Set(s, null, null, null) is string why) return why;
+                    }
                     else
-                        return "Use 'standard', 'paraxial' or 'even_asphere'.";
+                        return "Use 'standard', 'paraxial', 'even_asphere' or 'binary2' (then set_diffractive for the phase).";
                     break;
                 case "decenter_x":
                 case "decenter_y":
@@ -562,9 +567,10 @@ namespace LensHH.Mcp.Tools
                 return $"Surface index {surfaceIndex} out of range.";
 
             var s = sys.Surfaces[surfaceIndex];
-            if (s.Type != SurfaceType.EvenAsphere
+            if (!s.HasEvenAsphereSag
                 && LensHH.Tolerancing.LensStructure.Refusal(sys) is string locked) return locked;
-            s.Type = SurfaceType.EvenAsphere;
+            // A Binary 2 keeps its type: its sag IS an even asphere, and converting would drop the phase.
+            if (!s.HasEvenAsphereSag) s.Type = SurfaceType.EvenAsphere;
 
             var parts = coefficients.Split(',');
             for (int i = 0; i < Math.Min(parts.Length, 8); i++)
@@ -573,7 +579,66 @@ namespace LensHH.Mcp.Tools
                     s.AsphericCoefficients[i] = val;
             }
 
-            return $"Surface {surfaceIndex} set to Even Asphere with {Math.Min(parts.Length, 8)} coefficients.";
+            return s.Type == SurfaceType.Binary2
+                ? $"Surface {surfaceIndex} (Binary 2) sag set with {Math.Min(parts.Length, 8)} aspheric coefficients; its diffractive phase is unchanged."
+                : $"Surface {surfaceIndex} set to Even Asphere with {Math.Min(parts.Length, 8)} coefficients.";
+        }
+
+        [McpServerTool, Description("Make a surface diffractive (Binary 2) or change its phase: phi = M * sum A_i * (r/R)^(2i), in radians. The sag stays an even asphere (radius, conic, set_asphere). A Standard or Even Asphere surface converts, keeping its sag. order = diffraction order M; normRadius = R in lens units; coefficients = comma-separated A1,A2,... (at most 8; given, they replace all terms and set the term count). Omitted arguments keep their values; a new Binary 2 starts at order 1, R = 1, no terms. A negative A1 with order 1 is a positive (converging) lens. variables = comma-separated term numbers to make optimization variables, e.g. '1,2' (only active terms can vary). Returns the phase and its focal length at the primary wavelength.")]
+        public string SetDiffractive(int surfaceIndex, int? order = null, double? normRadius = null,
+                                     string? coefficients = null, string? variables = null)
+        {
+            var sys = _session.System;
+            if (surfaceIndex < 1 || surfaceIndex >= sys.Surfaces.Count - 1)
+                return $"Surface index {surfaceIndex} out of range (1..{sys.Surfaces.Count - 2}).";
+            var s = sys.Surfaces[surfaceIndex];
+            if (s.Type != SurfaceType.Binary2
+                && LensHH.Tolerancing.LensStructure.Refusal(sys) is string locked) return locked;
+
+            List<double>? coeffs = null;
+            if (!string.IsNullOrWhiteSpace(coefficients))
+            {
+                coeffs = new List<double>();
+                foreach (var p in coefficients.Split(','))
+                {
+                    if (!double.TryParse(p.Trim(), System.Globalization.NumberStyles.Float,
+                                         System.Globalization.CultureInfo.InvariantCulture, out double v))
+                        return $"Not a number: '{p.Trim()}'.";
+                    coeffs.Add(v);
+                }
+            }
+            var vars = new List<int>();
+            if (!string.IsNullOrWhiteSpace(variables))
+                foreach (var p in variables.Split(','))
+                {
+                    if (!int.TryParse(p.Trim(), out int t) || t < 1 || t > Binary2Phase.MaxTerms)
+                        return $"Variable terms are numbers 1..{Binary2Phase.MaxTerms}; got '{p.Trim()}'.";
+                    vars.Add(t);
+                }
+
+            // The term count after this call: the new coefficients' count, else the current one.
+            int n = coeffs?.Count ?? (s.Type == SurfaceType.Binary2 ? Binary2Phase.TermCount(s) : 0);
+            foreach (int t in vars)
+                if (t > n)
+                    return $"Term A{t} is beyond the {n} active term(s), so it can't vary. Nothing was changed.";
+
+            if (Binary2Phase.Set(s, order, normRadius, coeffs) is string why) return why;
+            foreach (int t in vars)
+                s.ParameterVariable[Binary2Phase.CoefficientParameter(t) - 1] = true;
+
+            var sb = new StringBuilder();
+            sb.AppendLine($"Surface {surfaceIndex}:");
+            sb.AppendLine(Binary2Phase.Describe(s));
+            int pw = sys.PrimaryWavelengthIndex;
+            if (pw >= 0 && pw < sys.Wavelengths.Count)
+            {
+                double um = sys.Wavelengths[pw].Value;
+                double k = Binary2Phase.ParaxialPower(s, um * 1e-3);
+                sb.Append(k == 0
+                    ? $"  No diffractive power at {um:G6} um."
+                    : $"  Diffractive focal length at {um:G6} um: {1.0 / k:G8} (from A1)");
+            }
+            return sb.ToString().TrimEnd();
         }
 
         [McpServerTool, Description("Set a Fringe Zernike departure on a Standard or Even Asphere surface, for irregularity. terms is a comma-separated list like 'Z4=0.0001, Z9=-2e-5' (Fringe Z1..Z35, each a sag in lens units over the normalization radius). normalizationRadius defaults to the semi-diameter when none is set yet. clear=true removes any existing terms first. Returns the departure.")]
@@ -680,7 +745,7 @@ namespace LensHH.Mcp.Tools
                         : ""));
             }
 
-            if (s.Type == SurfaceType.EvenAsphere)
+            if (s.HasEvenAsphereSag)
             {
                 sb.Append("  Aspheric Coefficients:");
                 for (int i = 0; i < 8; i++)
@@ -698,6 +763,9 @@ namespace LensHH.Mcp.Tools
 
             if (s.HasZernikeDeparture)
                 sb.AppendLine(ZernikeDeparture.Describe(s));
+
+            if (s.Type == SurfaceType.Binary2)
+                sb.AppendLine(Binary2Phase.Describe(s));
             if (s.HasGlassOffset)
                 sb.AppendLine($"  Glass offset: ΔNd {s.IndexOffset:G6}, ΔVd {s.AbbeOffset:G6}");
 

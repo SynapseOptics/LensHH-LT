@@ -183,7 +183,7 @@ Each row in the Lens Editor is one surface, ordered object → image:
 | Column | What it is |
 |---|---|
 | **Surf** | Surface number (`OBJ`, then `1, 2, …`, `IMG`). |
-| **Surface Type** | Standard (spherical), an aspheric type, **Paraxial** (an ideal thin lens defined by a focal length), or **ABCD** (a ray-transfer-matrix black box) — see below. |
+| **Surface Type** | Standard (spherical), an aspheric type, **Paraxial** (an ideal thin lens defined by a focal length), **ABCD** (a ray-transfer-matrix black box), or **Binary 2** (an even asphere carrying a diffractive phase) — see below. |
 | **Stop** | Checkbox marking the aperture stop. |
 | **Radius (mm)** | Radius of curvature (`Infinity` for a flat surface). |
 | **Thickness (mm)** | Axial distance to the next surface. |
@@ -267,6 +267,45 @@ wavefront/phase information, **analyses that require phase — OPD, MTF, Zernike
 wavefront map — are unavailable while an ABCD surface is present**; ray-based
 analyses (layout, spot, ray fan, distortion, Seidel, first-order) still work.
 
+**Binary 2 (diffractive) surfaces.** A **Binary 2** surface is an even asphere
+— its **Radius**, **Conic Constant** and **Even Asphere** tab work exactly as
+above — that also carries a rotationally symmetric diffractive phase, the kind
+found on hybrid refractive/diffractive lenses such as molded plastic hybrid
+aspheres. The phase, in radians, is
+
+```
+φ(r) = M · Σ Aᵢ · ρ²ⁱ ,   ρ = r / R ,   i = 1 … N  (N ≤ 8)
+```
+
+with diffraction order **M**, normalization radius **R** and coefficients
+**A1 … A8**, all edited on the **Diffractive** tab of the surface
+**Properties** dialog. A ray crossing the surface is bent by the grating
+equation — its tangential direction cosines change by `(λ/2π)·∇φ`, in addition
+to the refraction — and its optical path gains `φ·λ/2π`, so OPD, MTF, PSF and
+the wavefront analyses include the phase. A ray that would leave in an
+evanescent order fails, like total internal reflection.
+
+- **Sign.** A **negative `A1`** with `M = 1` is a **positive (converging)**
+  lens. The paraxial power of the phase is `−M·A1·λ / (π·R²)`, so it scales
+  with wavelength — opposite in sign to a glass's dispersion, which is what
+  makes a hybrid achromat work. The Diffractive tab shows the focal length of
+  the `A1` term alone at the primary wavelength.
+- **Terms.** Only the first **N** terms are used. Typing a non-zero value past
+  N raises N; terms beyond N are dimmed and can't be variables.
+- **A new Binary 2** (choosing it in the **Surface Type** column) starts at
+  order 1, `R = 1`, no terms, so the lens is unchanged until you enter
+  coefficients. Converting from Standard or Even Asphere keeps the sag.
+- **Optimization.** Each active `Aᵢ` can be a variable (the **Variable**
+  checkbox on the Diffractive tab, or the **Binary 2 phase** family in the bulk
+  dialogs below). The normalization radius is not a variable — it only rescales
+  the coefficients. A lens with a diffractive surface optimizes and analyses on
+  the CPU, with finite-difference derivatives.
+- **Not available yet:** Seidel and Buchdahl coefficients (and their merit
+  operands) are not computed for a lens with a diffractive surface, and the
+  Seidel tab says so; the Code V, OSLO, Optalix and Optiland exports refuse
+  such a lens (the phase would be lost) — export it as Zemax, which carries the
+  surface both ways (`TYPE BINARY_2`).
+
 **Apertures — the Semi-Diameter, CA %, and Fixed SD columns.** These
 three work together to set each surface's clear aperture:
 
@@ -316,9 +355,10 @@ The fastest way to start. Above the Lens Editor table:
 
 - **Set/Clear Surface Parameter Variables** does the same for the
   parameters of the special surface types. Choose a **Surface Type**
-  (Even Asphere, Paraxial, or ABCD) and a **Parameter** — an aspheric
-  coefficient `A2…A16`, a Paraxial focal length (`Diopters`), or an
-  ABCD element `A/B/C/D` — then a surface range and **Set / Clear**.
+  (Even Asphere, Paraxial, ABCD, or Binary 2 phase) and a **Parameter** — an aspheric
+  coefficient `A2…A16` (also the sag terms of a Binary 2 surface), a Paraxial focal
+  length (`Diopters`), an ABCD element `A/B/C/D`, or a diffractive phase term
+  `A1…A8` — then a surface range and **Set / Clear**.
   It applies to every surface of that type in the range, so you can,
   say, make the `A` element a variable on all your ABCD surfaces in one
   action. It only sets or clears the variable flag (no bounds — set
@@ -439,8 +479,9 @@ bounded `[0.1, 100] mm`:
 
 A third button, **Surface Parameter Constraints**, does the same for
 the parameters of the special surface types. Pick a **Surface Type**
-(Even Asphere, Paraxial, or ABCD) and a **Parameter** (an aspheric
-coefficient, the Paraxial diopters, or an ABCD `A/B/C/D` element), a
+(Even Asphere, Paraxial, ABCD, or Binary 2 phase) and a **Parameter** (an aspheric
+coefficient, the Paraxial diopters, an ABCD `A/B/C/D` element, or a diffractive
+phase term `A1…A8`), a
 surface range, a **Constraint** mode, and a `Min` / `Max` pair — the
 dialog sets that parameter as a variable *with* the chosen bounds on
 every surface of that type in the range. It's the one-step way to, for
@@ -832,7 +873,7 @@ It is saved in `.lhlt`. MCP clients set it with `set_glass_map_catalog`.
 | Extension | Meaning |
 |-----------|---------|
 | `.lhlt`   | LensHH-LT native format. Save/load from **File → Save/Open**. |
-| `.zmx`    | ZEMAX prescription. **File → Import → Zemax (.zmx)…** and **File → Export → Zemax (.zmx)…**. Only standard and even-asphere surfaces are honored. Object Space NA (`OBNA`) and object-space telecentric are honored. Fields given as paraxial or real image heights become the object angles (or heights) that reach them. A "Float by Stop Size" aperture becomes the entrance pupil diameter that fills the stop: the paraxial image of the stop, at the primary wavelength. It is fixed from then on, so a later change to the stop does not resize it; the import notes give the value. Table glasses (`.ZTG`) are converted; see [OpticStudio table glasses](#opticstudio-table-glasses-ztg) below. |
+| `.zmx`    | ZEMAX prescription. **File → Import → Zemax (.zmx)…** and **File → Export → Zemax (.zmx)…**. Standard, even-asphere and Binary 2 (diffractive, up to 8 phase terms) surfaces are honored; a Binary 2 with a non-zero term past the eighth is refused rather than truncated. Object Space NA (`OBNA`) and object-space telecentric are honored. Fields given as paraxial or real image heights become the object angles (or heights) that reach them. A "Float by Stop Size" aperture becomes the entrance pupil diameter that fills the stop: the paraxial image of the stop, at the primary wavelength. It is fixed from then on, so a later change to the stop does not resize it; the import notes give the value. Table glasses (`.ZTG`) are converted; see [OpticStudio table glasses](#opticstudio-table-glasses-ztg) below. |
 | `.len`    | OSLO lens file. **File → Import → OSLO (.len)…** and **File → Export → OSLO (.len)…**. See [OSLO files](#oslo-files) below. |
 | `.otx`    | Optalix lens file. **File → Import → Optalix (.otx)…** and **File → Export → Optalix (.otx)…**. See [Optalix files](#optalix-files) below. |
 | `.seq`    | Code V sequence file. **File → Import → Code V (.seq)…** and **File → Export → Code V (.seq)…**. See [Code V files](#code-v-files) below. |

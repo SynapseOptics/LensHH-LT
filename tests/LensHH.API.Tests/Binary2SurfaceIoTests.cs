@@ -155,5 +155,66 @@ SURF 2
             var s = ReadText(ok.ToString() + Footer).Surfaces[1];
             Assert.Equal(Binary2Phase.MaxTerms, Binary2Phase.TermCount(s));
         }
+
+        // Only the Zemax file holds the phase. Every other writer refuses rather than write the
+        // bare asphere, which would be a different lens; nothing is written.
+        [Theory]
+        [InlineData("codev")]
+        [InlineData("oslo")]
+        [InlineData("optalix")]
+        [InlineData("optiland")]
+        public void OtherExports_RefuseADiffractiveLens(string format)
+        {
+            var sys = MinimalSystem(Sample());
+            var path = Path.Combine(Path.GetTempPath(), "b2-refuse-" + System.Guid.NewGuid().ToString("N"));
+            var ex = Assert.Throws<System.InvalidOperationException>(() =>
+            {
+                switch (format)
+                {
+                    case "codev": CodeVWriter.Write(sys, path); break;
+                    case "oslo": OsloWriter.Write(sys, path); break;
+                    case "optalix": OptalixWriter.Write(sys, path); break;
+                    default: OptilandWriter.Write(sys, path, install: false); break;
+                }
+            });
+            Assert.Contains("diffractive", ex.Message);
+            Assert.False(File.Exists(path));
+            Assert.False(LensSymmetry.IsPlainCentred(sys));
+        }
+
+        // An .lhlt Binary 2 whose radius is not positive would trace with no phase at all.
+        [Fact]
+        public void Lhlt_WithUnusableRadius_IsRefused()
+        {
+            var b = Sample();
+            b.SetParameter(Binary2Phase.NormRadiusParameter, 0.0);
+            var path = Path.GetTempFileName() + ".lhlt";
+            try
+            {
+                LhltWriter.Write(MinimalSystem(b), path);
+                var ex = Assert.Throws<InvalidDataException>(() => LhltReader.Read(path));
+                Assert.Contains("normalization radius", ex.Message);
+            }
+            finally { File.Delete(path); }
+        }
+
+        [Fact]
+        public void ApiSetDiffractive_ConvertsAndRefuses()
+        {
+            var session = new LensHHSession();
+            session.NewSystem();
+            var s = session.System.Surfaces[1];
+            double c = s.Curvature;
+
+            session.SetDiffractive(1, order: 1, normRadius: 5.0, coefficients: new[] { -12.0, 0.25 });
+            Assert.Equal(SurfaceType.Binary2, s.Type);
+            Assert.Equal(c, s.Curvature);
+            Assert.Equal(2, Binary2Phase.TermCount(s));
+            Assert.Equal(-12.0, Binary2Phase.Coefficient(s, 1));
+
+            Assert.Throws<System.InvalidOperationException>(() => session.SetDiffractive(1, normRadius: -1.0));
+            Assert.Equal(5.0, Binary2Phase.NormRadius(s));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => session.SetDiffractive(0));
+        }
     }
 }

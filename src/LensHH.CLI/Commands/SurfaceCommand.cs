@@ -11,7 +11,7 @@ namespace LensHH.CLI.Commands
     public class SurfaceCommand : ICommand
     {
         public string Name => "surface";
-        public string Description => "Surface operations: list, add, remove, edit, set-asphere, scale";
+        public string Description => "Surface operations: list, add, remove, edit, set-asphere, zernike, diffractive, scale";
 
         public string Help => @"[bold]surface[/] - Surface operations
   [green]surface list[/]                        List all surfaces
@@ -19,7 +19,7 @@ namespace LensHH.CLI.Commands
   [green]surface remove <index>[/]              Remove surface at index
   [green]surface edit <index> <param>=<value>[/] Edit surface parameters
     Parameters: radius, thickness, material, semi-diameter, semi-diameter-mode=auto|fixed, conic, stop,
-               inner-radius, obscuration, type=standard|paraxial|even-asphere,
+               inner-radius, obscuration, type=standard|paraxial|even-asphere|binary2,
                focal-length (mm, ideal lens)
     Coordinate break: decenter-x, decenter-y (lens units), tilt-x, tilt-y, tilt-z (degrees),
                order=0 (decenter then tilt) | 1 (tilt then decenter)
@@ -31,6 +31,11 @@ namespace LensHH.CLI.Commands
   [green]surface zernike <index> [[clear]] [[radius=<r>]] [[z<n>=<sag>]] ...[/]
     Fringe Zernike departure (Z1-Z35, sag in lens units) on a Standard or Even Asphere
     surface, for irregularity. radius defaults to the semi-diameter.
+  [green]surface diffractive <index> [[order=<M>]] [[radius=<R>]] [[a=<A1>,<A2>,...]] [[vary=<i>,<j>,...]][/]
+    Binary 2 diffractive phase  phi = M * sum A_i (r/R)^2i  (radians, at most 8 terms). A Standard or
+    Even Asphere surface converts, keeping its sag; a new one starts at order 1, R = 1, no terms.
+    a= replaces all terms and sets their count. vary= makes active terms optimization variables.
+    A negative A1 with order 1 is a positive lens.
   [green]surface clear-fixed-diameters[/]   Reset all semi-diameters to auto mode
   [green]surface set-ca <s1> <s2> <percent>[/]  Set clear aperture % for surface range (Auto only)
   [green]surface variable <param> <surfaces> [[on|off]] [[noinf]] [[min=<v>]] [[max=<v>]][/]
@@ -71,6 +76,9 @@ namespace LensHH.CLI.Commands
                     break;
                 case "zernike":
                     SetZernike(session, args);
+                    break;
+                case "diffractive":
+                    SetDiffractive(session, args);
                     break;
                 case "variable":
                     SetVariable(session, args);
@@ -298,6 +306,12 @@ namespace LensHH.CLI.Commands
                         else if (kv[1].Equals("even-asphere", StringComparison.OrdinalIgnoreCase) ||
                                  kv[1].Equals("even_asphere", StringComparison.OrdinalIgnoreCase))
                             surface.Type = SurfaceType.EvenAsphere;
+                        else if (kv[1].Equals("binary2", StringComparison.OrdinalIgnoreCase) ||
+                                 kv[1].Equals("binary-2", StringComparison.OrdinalIgnoreCase))
+                        {
+                            if (Binary2Phase.Set(surface, null, null, null) is string why)
+                                AnsiConsole.MarkupLine($"[red]{Markup.Escape(why)}[/]");
+                        }
                         break;
                     case "decenter-x":
                     case "decenter-y":
@@ -382,6 +396,68 @@ namespace LensHH.CLI.Commands
             AnsiConsole.WriteLine(ZernikeDeparture.Describe(surface));
         }
 
+        private void SetDiffractive(Session session, string[] args)
+        {
+            var sys = session.EnsureSystem();
+            if (args.Length < 2 || !int.TryParse(args[1], out int idx) || idx < 1 || idx >= sys.Surfaces.Count - 1)
+            {
+                AnsiConsole.MarkupLine("[red]Usage: surface diffractive <index> [[order=<M>]] [[radius=<R>]] [[a=<A1>,<A2>,...]] [[vary=<i>,...]][/]");
+                return;
+            }
+            var surface = sys.Surfaces[idx];
+            if (surface.Type != SurfaceType.Binary2 && Locked(sys)) return;
+
+            int? order = null;
+            double? radius = null;
+            List<double>? coeffs = null;
+            var vary = new List<int>();
+            foreach (var a in args.Skip(2))
+            {
+                var kv = a.Split('=', 2);
+                string key = kv[0].ToLowerInvariant();
+                bool ok = kv.Length == 2;
+                if (ok && key == "order" && int.TryParse(kv[1], out int m)) { order = m; continue; }
+                if (ok && key == "radius" &&
+                    double.TryParse(kv[1], NumberStyles.Float, CultureInfo.InvariantCulture, out double r)) { radius = r; continue; }
+                if (ok && key == "a")
+                {
+                    coeffs = new List<double>();
+                    foreach (var p in kv[1].Split(',', StringSplitOptions.RemoveEmptyEntries))
+                    {
+                        if (!double.TryParse(p, NumberStyles.Float, CultureInfo.InvariantCulture, out double v)) { ok = false; break; }
+                        coeffs.Add(v);
+                    }
+                    if (ok) continue;
+                }
+                if (ok && key == "vary")
+                {
+                    foreach (var p in kv[1].Split(',', StringSplitOptions.RemoveEmptyEntries))
+                    {
+                        if (!int.TryParse(p, out int t)) { ok = false; break; }
+                        vary.Add(t);
+                    }
+                    if (ok) continue;
+                }
+                AnsiConsole.MarkupLine($"[red]Not understood: {Markup.Escape(a)}[/]");
+                return;
+            }
+
+            // The term count after this command: the new coefficients' count, else the current one.
+            int n = coeffs?.Count ?? (surface.Type == SurfaceType.Binary2 ? Binary2Phase.TermCount(surface) : 0);
+            foreach (int t in vary)
+                if (t < 1 || t > n)
+                {
+                    AnsiConsole.MarkupLine($"[red]Term A{t} is not one of the {n} active term(s), so it can't vary. Nothing was changed.[/]");
+                    return;
+                }
+
+            string? error = Binary2Phase.Set(surface, order, radius, coeffs);
+            if (error != null) { AnsiConsole.MarkupLine($"[red]{Markup.Escape(error)}[/]"); return; }
+            foreach (int t in vary)
+                surface.ParameterVariable[Binary2Phase.CoefficientParameter(t) - 1] = true;
+            AnsiConsole.WriteLine(Binary2Phase.Describe(surface));
+        }
+
         private void SetAsphere(Session session, string[] args)
         {
             var sys = session.EnsureSystem();
@@ -398,8 +474,9 @@ namespace LensHH.CLI.Commands
             }
 
             var surface = sys.Surfaces[idx];
-            if (surface.Type != SurfaceType.EvenAsphere && Locked(sys)) return;
-            surface.Type = SurfaceType.EvenAsphere;
+            if (!surface.HasEvenAsphereSag && Locked(sys)) return;
+            // A Binary 2 keeps its type: its sag IS an even asphere, and converting would drop the phase.
+            if (!surface.HasEvenAsphereSag) surface.Type = SurfaceType.EvenAsphere;
 
             for (int i = 2; i < args.Length && (i - 2) < surface.AsphericCoefficients.Length; i++)
             {

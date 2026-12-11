@@ -169,6 +169,14 @@ namespace LensHH.Core.IO
                     s.ModelIndexEnabled = false;
                 }
 
+                // A Binary 2 with no usable radius or term count would trace with no phase at all,
+                // a different lens than the file describes: refuse it rather than load it quietly.
+                if (s.Type == LensHH.Core.Enums.SurfaceType.Binary2)
+                {
+                    s.Index = system.Surfaces.Count;
+                    if (Binary2Phase.Problem(s) is string problem) throw new InvalidDataException(problem);
+                }
+
                 system.Surfaces.Add(s);
             }
 

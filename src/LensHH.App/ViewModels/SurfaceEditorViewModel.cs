@@ -35,8 +35,8 @@ public partial class SurfaceRowViewModel : ObservableObject
 
     // Type as string-based combo (Avalonia ComboBox works better with string/index).
     private static readonly string[] AllTypes =
-        { "Standard", "Even Asphere", "Paraxial", "ABCD", "Coordinate Break" };
-    private static readonly string[] TypesByHand = AllTypes[..4];
+        { "Standard", "Even Asphere", "Paraxial", "ABCD", "Binary 2", "Coordinate Break" };
+    private static readonly string[] TypesByHand = AllTypes[..5];
 
     /// <summary>The types offered: Coordinate Break only shows on a lens that has breaks, whose
     /// types are locked (<see cref="LensHH.Tolerancing.LensStructure"/>); none is added by hand.</summary>
@@ -50,6 +50,7 @@ public partial class SurfaceRowViewModel : ObservableObject
         SurfaceType.Paraxial => "Paraxial",
         SurfaceType.EvenAsphere => "Even Asphere",
         SurfaceType.Abcd => "ABCD",
+        SurfaceType.Binary2 => "Binary 2",
         SurfaceType.CoordinateBreak => "Coordinate Break",
         _ => "Standard"
     };
@@ -61,7 +62,8 @@ public partial class SurfaceRowViewModel : ObservableObject
             SurfaceType.Paraxial => 2,
             SurfaceType.EvenAsphere => 1,
             SurfaceType.Abcd => 3,
-            SurfaceType.CoordinateBreak => 4,
+            SurfaceType.Binary2 => 4,
+            SurfaceType.CoordinateBreak => 5,
             _ => 0
         };
         set
@@ -71,19 +73,22 @@ public partial class SurfaceRowViewModel : ObservableObject
                 2 => SurfaceType.Paraxial,
                 1 => SurfaceType.EvenAsphere,
                 3 => SurfaceType.Abcd,
-                4 => SurfaceType.CoordinateBreak,
+                4 => SurfaceType.Binary2,
+                5 => SurfaceType.CoordinateBreak,
                 _ => SurfaceType.Standard
             };
             if (_surface.Type != newType && !_session.IsStructureLocked && newType != SurfaceType.CoordinateBreak)
             {
                 // The generic parameter slots mean different things in each family — a Zernike
                 // departure on Standard/Even Asphere, decenters and tilts on a Coordinate Break,
-                // A..D on an ABCD — so crossing families starts them afresh.
+                // A..D on an ABCD, R and the phase terms on a Binary 2 — so crossing families
+                // starts them afresh.
                 static int Family(SurfaceType t) => t switch
                 {
                     SurfaceType.Standard or SurfaceType.EvenAsphere => 0,
                     SurfaceType.CoordinateBreak => 1,
                     SurfaceType.Abcd => 2,
+                    SurfaceType.Binary2 => 4,
                     _ => 3,
                 };
                 if (Family(_surface.Type) != Family(newType))
@@ -95,6 +100,13 @@ public partial class SurfaceRowViewModel : ObservableObject
                     Array.Clear(_surface.ParameterMax, 0, _surface.ParameterMax.Length);
                 }
                 _surface.Type = newType;
+                // A new Binary 2 starts as order 1 with no phase terms and R = 1, so it traces as
+                // the even asphere it was until coefficients are entered. Its sag (radius, conic,
+                // aspheric terms) is kept. The parameters were just cleared (different family),
+                // so a zero R marks a surface that has never been a Binary 2.
+                if (newType == SurfaceType.Binary2
+                    && _surface.GetParameter(Binary2Phase.NormRadiusParameter) == 0)
+                    Binary2Phase.Initialize(_surface);
                 // A fresh ABCD surface defaults to the IDENTITY matrix (A=D=1, B=C=0) so it
                 // passes rays through unchanged until the user edits it — an all-zero matrix
                 // would collapse every ray to the axis. Only seed when the 4 params are still
@@ -660,7 +672,15 @@ public partial class SurfaceEditorViewModel : ObservableObject
         {
             var s = _session.System.Surfaces[i];
             string label  = i == 0 ? "OBJ" : (i == lastIdx ? "IMG" : i.ToString(ci));
-            string type   = s.Type == SurfaceType.EvenAsphere ? "Even Asphere" : "Standard";
+            string type   = s.Type switch
+            {
+                SurfaceType.EvenAsphere => "Even Asphere",
+                SurfaceType.Binary2 => "Binary 2",
+                SurfaceType.Paraxial => "Paraxial",
+                SurfaceType.Abcd => "ABCD",
+                SurfaceType.CoordinateBreak => "Coordinate Break",
+                _ => "Standard"
+            };
             string stop   = s.IsStop ? "Y" : "";
             string radius = double.IsPositiveInfinity(s.Radius)
                 ? "Infinity" : s.Radius.ToString("G8", ci);
@@ -677,7 +697,7 @@ public partial class SurfaceEditorViewModel : ObservableObject
               .Append(glass).Append('\t').Append(sd).Append('\t').Append(caPct).Append('\t')
               .Append(fixedSd);
 
-            if (s.Type == SurfaceType.EvenAsphere && s.AsphericCoefficients != null)
+            if (s.HasEvenAsphereSag && s.AsphericCoefficients != null)
             {
                 foreach (double c in s.AsphericCoefficients)
                     sb.Append('\t').Append(c.ToString("G8", ci));
