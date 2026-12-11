@@ -211,6 +211,9 @@ namespace LensHH.Core.IO
                     case SurfaceType.CoordinateBreak:
                         sb.AppendLine("  TYPE COORDBRK");
                         break;
+                    case SurfaceType.Binary2:
+                        sb.AppendLine("  TYPE BINARY_2");
+                        break;
                     case SurfaceType.Abcd:
                         sb.AppendLine("  TYPE ABCDSURF");
                         break;
@@ -272,7 +275,7 @@ namespace LensHH.Core.IO
                 if (surface.FloatingApertureRadius > 0)
                     sb.AppendLine($"  FLAP 0 {surface.FloatingApertureRadius.ToString("G17", CultureInfo.InvariantCulture)} 0");
 
-                if (surface.Type == SurfaceType.EvenAsphere)
+                if (surface.HasEvenAsphereSag)
                 {
                     for (int i = 0; i < surface.AsphericCoefficients.Length; i++)
                     {
@@ -281,6 +284,17 @@ namespace LensHH.Core.IO
                             sb.AppendLine($"  PARM {i + 1} {surface.AsphericCoefficients[i].ToString("E16", CultureInfo.InvariantCulture)}");
                         }
                     }
+                }
+                if (surface.Type == SurfaceType.Binary2)
+                {
+                    // Binary 2: PARM 0 = diffraction order; extra data 1 = number of terms,
+                    // 2 = normalization radius, 3.. = A1, A2, ... (radians).
+                    int nTerms = Binary2Phase.TermCount(surface);
+                    sb.AppendLine($"  PARM 0 {Binary2Phase.Order(surface)}");
+                    sb.AppendLine($"  XDAT 1 {nTerms} 0 0 1 0 0 \"\"");
+                    sb.AppendLine($"  XDAT 2 {Binary2Phase.NormRadius(surface).ToString("G17", CultureInfo.InvariantCulture)} 0 0 1 0 0 \"\"");
+                    for (int j = 1; j <= nTerms; j++)
+                        sb.AppendLine($"  XDAT {j + 2} {Binary2Phase.Coefficient(surface, j).ToString("G17", CultureInfo.InvariantCulture)} 0 0 1 0 0 \"\"");
                 }
                 if (zernike)
                 {

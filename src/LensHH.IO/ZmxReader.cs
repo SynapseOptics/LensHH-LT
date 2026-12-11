@@ -985,6 +985,7 @@ namespace LensHH.Core.IO
                 {
                     case "TYPE":
                         surface.Type = ParseSurfaceType(parts);
+                        if (surface.Type == SurfaceType.Binary2) Binary2Phase.Initialize(surface);
                         fringeSag = parts.Length > 1 && parts[1].Equals("FZERNSAG", StringComparison.OrdinalIgnoreCase);
                         break;
 
@@ -1179,7 +1180,30 @@ namespace LensHH.Core.IO
                     ZernikeDeparture.Set(surface, normRadius, terms);
             }
 
+            if (surface.Type == SurfaceType.Binary2)
+                ApplyBinary2ExtraData(surface, extra);
+
             return surface;
+        }
+
+        /// <summary>Binary 2 extra data: XDAT 1 = number of terms N, XDAT 2 = normalization radius,
+        /// XDAT 3.. = A1, A2, ... (radians). More terms than LensHH carries is refused, not
+        /// truncated: dropping terms would load a different lens without saying so.</summary>
+        private static void ApplyBinary2ExtraData(Surface surface, Dictionary<int, double> extra)
+        {
+            int n = extra.TryGetValue(1, out double nTerms) ? (int)Math.Round(nTerms) : 0;
+            // Trailing zero terms beyond MaxTerms carry no phase; only a non-zero one is a loss.
+            for (int j = Binary2Phase.MaxTerms + 1; j <= n; j++)
+                if (extra.TryGetValue(j + 2, out double a) && a != 0.0)
+                    throw new InvalidDataException(
+                        $"Surface {surface.Index}: the Binary 2 surface has {n} phase terms; LensHH supports up to {Binary2Phase.MaxTerms}.");
+            n = Math.Max(0, Math.Min(n, Binary2Phase.MaxTerms));
+            surface.SetSetting(Binary2Phase.TermCountSetting, n);
+            if (extra.TryGetValue(2, out double normR) && normR > 0)
+                surface.SetParameter(Binary2Phase.NormRadiusParameter, normR);
+            for (int i = 1; i <= n; i++)
+                surface.SetParameter(Binary2Phase.CoefficientParameter(i),
+                    extra.TryGetValue(i + 2, out double a) ? a : 0.0);
         }
 
         private static SurfaceType ParseSurfaceType(string[] parts)
@@ -1200,6 +1224,10 @@ namespace LensHH.Core.IO
                     // Tilt Y, Tilt Z; PARM 6 = Order. Maps onto Surface.Parameters[0-4]
                     // + Settings[0]. (PRO trace; the format handling is public.)
                     return SurfaceType.CoordinateBreak;
+                case "BINARY_2":
+                    // Binary 2 diffractive: even-asphere sag (PARM 1-8) + radial phase.
+                    // PARM 0 = diffraction order; XDAT 1 = N terms, 2 = norm radius, 3.. = A_i.
+                    return SurfaceType.Binary2;
                 case "ABCDSURF":
                     // ABCD ray-transfer-matrix surface. ZEMAX PARM 1-8 = Ax,Bx,Cx,Dx,
                     // Ay,By,Cy,Dy; this implementation enforces x==y, so only PARM 1-4
@@ -1241,6 +1269,13 @@ namespace LensHH.Core.IO
                     {
                         if (paramIndex >= 1 && paramIndex <= 4)
                             surface.SetParameter(paramIndex, val);
+                        return;
+                    }
+                    // Binary 2: PARM 0 = diffraction order (an integer in practice; OpticStudio
+                    // stores it as a double). PARM 1-8 are the even-asphere terms (below).
+                    if (surface.Type == SurfaceType.Binary2 && paramIndex == 0)
+                    {
+                        surface.SetSetting(Binary2Phase.OrderSetting, (int)System.Math.Round(val));
                         return;
                     }
                     // PARM 1-8 map to AsphericCoefficients[0-7]
