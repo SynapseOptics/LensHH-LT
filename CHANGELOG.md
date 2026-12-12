@@ -15,12 +15,13 @@ All notable changes to LensHH-LT and the LensHH-LT-Engine.
   **Binary 2 phase**). CLI `surface diffractive`, MCP `set_diffractive`, API `SetDiffractive`.
   Read from and written to `.zmx` (`TYPE BINARY_2`).
   - **Optimization** of a diffractive lens runs on the native engine with analytic derivatives,
-    for the phase terms, the normalization radius and the base surface alike. A merit function
-    holding Seidel, Buchdahl or PRMS operands uses finite differences instead, and the optimizer
-    says which operand is the reason.
+    for the phase terms and for the curvatures, thicknesses, conics and aspheric terms alike.
   - The GPU does not trace the phase, so the GPU searches leave a diffractive lens to the CPU.
-  - Seidel and Buchdahl coefficients are not computed for a diffractive lens (the Seidel tab says
-    so), and the Code V, OSLO, Optalix and Optiland exports refuse it rather than drop the phase.
+  - Seidel and Buchdahl coefficients are not computed for a diffractive lens: the Seidel tab says
+    so, and a merit function with Seidel, Buchdahl or PRMS operands stops with the same message.
+    The Code V, OSLO, Optalix and Optiland exports refuse such a lens rather than drop the phase.
+  - A new User Guide chapter, **Diffractive Surfaces (Binary 2)**, covers the surface, its
+    tracing and wavelength dependence, designing a hybrid achromat, and optimization.
 
 ### Fixed
 

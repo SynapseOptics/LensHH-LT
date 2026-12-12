@@ -268,43 +268,17 @@ wavefront map — are unavailable while an ABCD surface is present**; ray-based
 analyses (layout, spot, ray fan, distortion, Seidel, first-order) still work.
 
 **Binary 2 (diffractive) surfaces.** A **Binary 2** surface is an even asphere
-— its **Radius**, **Conic Constant** and **Even Asphere** tab work exactly as
-above — that also carries a rotationally symmetric diffractive phase, the kind
-found on hybrid refractive/diffractive lenses such as molded plastic hybrid
-aspheres. The phase, in radians, is
-
-```
-φ(r) = M · Σ Aᵢ · ρ²ⁱ ,   ρ = r / R ,   i = 1 … N  (N ≤ 8)
-```
-
-with diffraction order **M**, normalization radius **R** and coefficients
-**A1 … A8**, all edited on the **Diffractive** tab of the surface
-**Properties** dialog. A ray crossing the surface is bent by the grating
-equation — its tangential direction cosines change by `(λ/2π)·∇φ`, in addition
-to the refraction — and its optical path gains `φ·λ/2π`, so OPD, MTF, PSF and
-the wavefront analyses include the phase. A ray that would leave in an
-evanescent order fails, like total internal reflection.
-
-- **Sign.** A **negative `A1`** with `M = 1` is a **positive (converging)**
-  lens. The paraxial power of the phase is `−M·A1·λ / (π·R²)`, so it scales
-  with wavelength — opposite in sign to a glass's dispersion, which is what
-  makes a hybrid achromat work. The Diffractive tab shows the focal length of
-  the `A1` term alone at the primary wavelength.
-- **Terms.** Only the first **N** terms are used. Typing a non-zero value past
-  N raises N; terms beyond N are dimmed and can't be variables.
-- **A new Binary 2** (choosing it in the **Surface Type** column) starts at
-  order 1, `R = 1`, no terms, so the lens is unchanged until you enter
-  coefficients. Converting from Standard or Even Asphere keeps the sag.
-- **Optimization.** Each active `Aᵢ` can be a variable (the **Variable**
-  checkbox on the Diffractive tab, or the **Binary 2 phase** family in the bulk
-  dialogs below). The normalization radius is not a variable — it only rescales
-  the coefficients. A lens with a diffractive surface optimizes and analyses on
-  the CPU, with finite-difference derivatives.
-- **Not available yet:** Seidel and Buchdahl coefficients (and their merit
-  operands) are not computed for a lens with a diffractive surface, and the
-  Seidel tab says so; the Code V, OSLO, Optalix and Optiland exports refuse
-  such a lens (the phase would be lost) — export it as Zemax, which carries the
-  surface both ways (`TYPE BINARY_2`).
+(its **Radius**, **Conic Constant** and **Aspheric** tab work exactly as above)
+that also carries a rotationally symmetric diffractive phase,
+`φ(r) = M · Σ Aᵢ (r/R)²ⁱ` radians, the kind found on hybrid
+refractive/diffractive lenses such as molded plastic hybrid aspheres. The
+order, normalization radius and coefficients are edited on the **Diffractive**
+tab of the surface **Properties** dialog, and each active `Aᵢ` can be an
+optimization variable. With `M = 1`, a **negative `A1`** is a **positive**
+lens. The chapter **[Diffractive Surfaces (Binary 2)](diffractive-surfaces.md)**
+covers the surface in full: tracing, the paraxial power and its wavelength
+dependence, designing a hybrid achromat, optimization, and what is not
+supported yet.
 
 **Apertures — the Semi-Diameter, CA %, and Fixed SD columns.** These
 three work together to set each surface's clear aperture:

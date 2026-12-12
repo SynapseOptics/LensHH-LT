@@ -39,6 +39,9 @@ and the programmatic interfaces.
   make a Fixed-aperture surface's clear-aperture semi-diameter a
   variable and let the optimizer size the aperture directly; worked
   Cooke-triplet-with-vignetting case study.
+- **[Diffractive Surfaces (Binary 2)](diffractive-surfaces.md)** — the
+  hybrid refractive/diffractive surface: the phase, how it is traced, designing
+  a hybrid achromat, optimizing the phase terms, and what is not supported yet.
 - **[Automatic Vignetting Factors](vignetting-factors.md)** — sample the
   vignetted pupil correctly for off-axis fields in analysis and
   optimization; recalculated automatically as the apertures change.
