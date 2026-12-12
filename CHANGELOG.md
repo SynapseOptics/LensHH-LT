@@ -2,7 +2,7 @@
 
 All notable changes to LensHH-LT and the LensHH-LT-Engine.
 
-## Unreleased
+## 1.0.165 — 2026-12-12
 
 ### New
 
@@ -13,9 +13,14 @@ All notable changes to LensHH-LT and the LensHH-LT-Engine.
   scales with wavelength. Edited on the new **Diffractive** tab of the surface Properties dialog;
   each active term can be an optimization variable (also in the bulk parameter dialogs, family
   **Binary 2 phase**). CLI `surface diffractive`, MCP `set_diffractive`, API `SetDiffractive`.
-  Read from and written to `.zmx` (`TYPE BINARY_2`). A lens with a diffractive surface runs on the
-  CPU. Seidel and Buchdahl coefficients are not computed for it yet (the Seidel tab says so), and
-  the Code V, OSLO, Optalix and Optiland exports refuse it rather than drop the phase.
+  Read from and written to `.zmx` (`TYPE BINARY_2`).
+  - **Optimization** of a diffractive lens runs on the native engine with analytic derivatives,
+    for the phase terms, the normalization radius and the base surface alike. A merit function
+    holding Seidel, Buchdahl or PRMS operands uses finite differences instead, and the optimizer
+    says which operand is the reason.
+  - The GPU does not trace the phase, so the GPU searches leave a diffractive lens to the CPU.
+  - Seidel and Buchdahl coefficients are not computed for a diffractive lens (the Seidel tab says
+    so), and the Code V, OSLO, Optalix and Optiland exports refuse it rather than drop the phase.
 
 ### Fixed
 
@@ -25,6 +30,13 @@ All notable changes to LensHH-LT and the LensHH-LT-Engine.
 - **AOID, AOED, AOIR, AOER** (angle of incidence / exitance at a surface) returned 0 and so did
   nothing in a merit function. They now return the angle, in degrees or radians, with analytic
   derivatives.
+- **RI on surface 1** (ray incidence angle) measured the ray leaving the last surface rather than
+  the ray arriving at surface 1, on the native engine and the GPU.
+- **WAVEX next to AOID, RI or Seidel-family operands**: the native engine applied the WAVEX tilt
+  removal twice, which changed the value when some pupil points were vignetted at only some
+  wavelengths (by up to a few hundredths of a wave).
+- **PY and PL with an r² aspheric variable**: the optimizer's derivative of the paraxial ray
+  height and angle ignored the r² term, which slowed convergence.
 - **Seidel tab** showed a blank chart when the coefficients could not be computed; it now says why.
 - **Lag after editing a lens cell**: the layout and spot-diagram views redrew far more slowly than
   needed on every edit (up to a few seconds on large lenses). They now redraw in tens of
