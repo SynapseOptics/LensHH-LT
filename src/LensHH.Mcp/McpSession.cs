@@ -173,6 +173,7 @@ namespace LensHH.Mcp
 
                     // The user's own catalogs: table glasses converted from OpticStudio .ZTG files.
                     UserGlassCatalog.LoadInto(_glassCatalog);
+                    CoatingFolders.Configure();
 
                     // Curated catalogs (CoreSet28 and the user's own) for the glass map catalog.
                     foreach (var d in new[]

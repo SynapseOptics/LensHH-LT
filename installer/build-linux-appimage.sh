@@ -197,6 +197,7 @@ mkdir -p "$APP_DIR/usr/share/icons/hicolor/256x256/apps"
 mkdir -p "$APP_DIR/usr/share/lenshh-lt/catalogs/Glass"
 mkdir -p "$APP_DIR/usr/share/lenshh-lt/catalogs/FilteredGlassCatalogues"
 mkdir -p "$APP_DIR/usr/share/lenshh-lt/catalogs/Lenses"
+mkdir -p "$APP_DIR/usr/share/lenshh-lt/catalogs/Coatings"
 mkdir -p "$APP_DIR/usr/share/lenshh-lt/samples"
 mkdir -p "$APP_DIR/usr/share/lenshh-lt/cli"
 mkdir -p "$APP_DIR/usr/share/lenshh-lt/mcp"
@@ -236,6 +237,7 @@ echo "Bundled lenshh_kernel.fatbin next to every liblenshh_native.so in the AppD
 # auto glass-substitution: CoreSet28, StockGlassesUV, StockGlassesVisible).
 cp "$REPO_ROOT/catalogs/Glass/"*.AGF "$APP_DIR/usr/share/lenshh-lt/catalogs/Glass/"
 cp "$REPO_ROOT/catalogs/FilteredGlassCatalogues/"* "$APP_DIR/usr/share/lenshh-lt/catalogs/FilteredGlassCatalogues/" 2>/dev/null || true
+cp "$REPO_ROOT/catalogs/Coatings/"*.tfd "$APP_DIR/usr/share/lenshh-lt/catalogs/Coatings/" 2>/dev/null || true
 
 # Stock-lens catalog: SQLite index + .lhlt prescriptions only (skip the
 # build-time .zmx / .zar / .seq / .xlsx originals that live alongside).

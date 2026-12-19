@@ -1,0 +1,110 @@
+{
+  "Version": 2,
+  "Name": "MGF2-QW",
+  "Source": "LensHH-LT standard coating: single quarter-wave MgF2 at 550 nm",
+  "Notes": "The classic single-layer antireflection coating. On a lens surface the lens's own media replace the incident medium and substrate here; only the layer is used.",
+  "Wavelength": [
+    550
+  ],
+  "Materials": [
+    {
+      "Name": "MgF2",
+      "N": [
+        1.378505714444867
+      ],
+      "K": [
+        0
+      ],
+      "Model": {
+        "Kind": "SELLMEIER",
+        "Coefficients": [
+          0.48755108,
+          0.001882178,
+          0.39875031,
+          0.008951888,
+          2.3120353,
+          566.13559
+        ],
+        "MinMicrons": 0.2,
+        "MaxMicrons": 7,
+        "Source": "ARCoatingDesigner; matches Dodge 1984, MgF2 ordinary ray",
+        "IsCatalogueGlass": false
+      }
+    }
+  ],
+  "Layers": [
+    {
+      "Material": 0,
+      "Thickness": 99.74568734767423,
+      "Variable": true
+    }
+  ],
+  "Points": [
+    {
+      "Wavelength": 0,
+      "AngleDegrees": 0
+    }
+  ],
+  "Incident": {
+    "Name": "air",
+    "N": [
+      1
+    ],
+    "K": [
+      0
+    ],
+    "Model": {
+      "Kind": "CONSTANT",
+      "Coefficients": [
+        1,
+        0
+      ],
+      "Source": "n = 1 exactly",
+      "IsCatalogueGlass": false
+    }
+  },
+  "Exit": {
+    "Name": "SCHOTT N-BK7",
+    "N": [
+      1.5185223876207927
+    ],
+    "K": [
+      0
+    ],
+    "Model": {
+      "Kind": "GLASS",
+      "Coefficients": [],
+      "Source": "SCHOTT glass catalogue",
+      "Catalog": "SCHOTT",
+      "Glass": "N-BK7",
+      "IsCatalogueGlass": true
+    }
+  },
+  "Operands": [
+    {
+      "Code": "RA",
+      "Comparison": "EQUAL",
+      "Target": 0,
+      "Weight": 1,
+      "Scale": 0.01,
+      "Tolerance": 0,
+      "TargetHi": 0,
+      "Points": [
+        0
+      ],
+      "Reduction": "SUM",
+      "Sharpness": 0,
+      "Threshold": 0,
+      "Temperature": 0
+    }
+  ],
+  "Norm": "L2",
+  "LowerBound": 1,
+  "UpperBound": 600,
+  "WavelengthUnit": "nm",
+  "ThicknessUnit": "QWOT",
+  "ReferenceWavelength": 550,
+  "BackSurface": false,
+  "SubstrateThicknessMm": 1,
+  "AngleInAir": false
+}

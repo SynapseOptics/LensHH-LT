@@ -136,6 +136,8 @@ Source: "{#ConfigOllamaBin}\ConfigureOllamaBridge.deps.json"; DestDir: "{app}\co
 ; Glass catalogs
 Source: "{#Catalogs}\Glass\*.AGF"; DestDir: "{app}\catalogs\Glass"; Flags: ignoreversion
 Source: "{#Catalogs}\FilteredGlassCatalogues\*"; DestDir: "{app}\catalogs\FilteredGlassCatalogues"; Flags: ignoreversion skipifsourcedoesntexist
+; Coatings (ThinFilmDesigner .tfd designs, referenced from surfaces by name)
+Source: "{#Catalogs}\Coatings\*.tfd"; DestDir: "{app}\catalogs\Coatings"; Flags: ignoreversion skipifsourcedoesntexist
 
 ; Stock-lens catalog — SQLite index + per-vendor .lhlt prescription tree.
 ; Required for the MCP stock-lens workflow (search_stock_lenses,

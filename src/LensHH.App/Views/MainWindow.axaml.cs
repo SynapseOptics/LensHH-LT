@@ -1113,6 +1113,13 @@ public partial class MainWindow : Window
         await dialog.ShowDialog(this);
     }
 
+    private async void Polarization_Click(object? sender, RoutedEventArgs e)
+    {
+        // Analysis only: the lens is read, never changed.
+        var dialog = new PolarizationDialog { DataContext = new PolarizationDialogViewModel(VM.Session) };
+        await dialog.ShowDialog(this);
+    }
+
     private async void Drawings_Click(object? sender, RoutedEventArgs e)
     {
         // Made from the tolerance set the Tolerancing window last had; nothing in the lens changes.

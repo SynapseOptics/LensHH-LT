@@ -81,6 +81,7 @@ namespace LensHH.API
 
                     // The user's own catalogs: table glasses converted from OpticStudio .ZTG files.
                     UserGlassCatalog.LoadInto(_glassCatalog);
+                    CoatingFolders.Configure();
                 }
                 return _glassCatalog;
             }
@@ -1414,6 +1415,66 @@ namespace LensHH.API
         public string ExportSeidelText(SeidelResult result, string title = "")
         {
             return Rendering.TextExport.SeidelTextExport.Export(result, title);
+        }
+
+        // ─── Polarization (analysis only) ──────────────────────────────
+
+        private string? LensFolder => string.IsNullOrEmpty(_currentFilePath) ? null : Path.GetDirectoryName(Path.GetFullPath(_currentFilePath));
+
+        /// <summary>
+        /// Set a surface's coating by name: <c>&lt;name&gt;.tfd</c> (a ThinFilmDesigner design) in the lens file's
+        /// folder, the user's coating folder or the shipped coatings, or the built-in IDEAL / ABSORB. "" removes it.
+        /// </summary>
+        public void SetCoating(int surfaceIndex, string name, bool reversed = false)
+        {
+            EnsureSystem();
+            if (surfaceIndex < 1 || surfaceIndex >= _system!.Surfaces.Count - 1)
+                throw new ArgumentOutOfRangeException(nameof(surfaceIndex), $"Surface must be 1..{_system.Surfaces.Count - 2}.");
+            _system.Surfaces[surfaceIndex].Coating = name ?? "";
+            _system.Surfaces[surfaceIndex].CoatingReversed = reversed;
+        }
+
+        /// <summary>The coating names that resolve for the current lens.</summary>
+        public System.Collections.Generic.List<string> AvailableCoatings() => LensHH.Core.Polarization.CoatingLibrary.AvailableNames(LensFolder);
+
+        private LensHH.Core.Polarization.PolarizationOptions PolOptions(LensHH.Core.Polarization.PolarizationOptions? o)
+        {
+            o ??= new LensHH.Core.Polarization.PolarizationOptions();
+            o.LensFolder ??= LensFolder;
+            return o;
+        }
+
+        /// <summary>One ray's polarization, surface by surface. Field and wavelength are 0-based; wavelengthIndex −1 = primary.</summary>
+        public LensHH.Core.Polarization.PolarizationRayResult PolarizationRayTrace(int fieldIndex, double px, double py,
+            int wavelengthIndex = -1, LensHH.Core.Polarization.PolarizationState? input = null,
+            LensHH.Core.Polarization.PolarizationOptions? options = null)
+        {
+            EnsureSystem();
+            int w = wavelengthIndex < 0 ? _system!.PrimaryWavelengthIndex : wavelengthIndex;
+            double fx = 0.0;
+            return LensHH.Core.Polarization.PolarizationAnalysis.TraceRay(_system!, GlassCatalog, _system!.Fields[fieldIndex].Y,
+                px, py, w, input ?? LensHH.Core.Polarization.PolarizationState.UnpolarizedLight, PolOptions(options), fx, fieldIndex);
+        }
+
+        /// <summary>Pupil-averaged transmission of every field and wavelength, plus each field's chief ray.</summary>
+        public LensHH.Core.Polarization.TransmissionResult PolarizationTransmission(
+            LensHH.Core.Polarization.PolarizationState? input = null, int gridSize = 32,
+            LensHH.Core.Polarization.PolarizationOptions? options = null)
+        {
+            EnsureSystem();
+            return LensHH.Core.Polarization.PolarizationAnalysis.Transmission(_system!, GlassCatalog,
+                input ?? LensHH.Core.Polarization.PolarizationState.UnpolarizedLight, gridSize, PolOptions(options));
+        }
+
+        /// <summary>Text report of a polarization ray trace.</summary>
+        public string ExportPolarizationRayText(LensHH.Core.Polarization.PolarizationRayResult result, string title = "") =>
+            PolarizationReport.RayText(result, string.IsNullOrEmpty(title) ? null : title);
+
+        /// <summary>Text report of a polarization transmission.</summary>
+        public string ExportPolarizationTransmissionText(LensHH.Core.Polarization.TransmissionResult result, string title = "")
+        {
+            EnsureSystem();
+            return PolarizationReport.TransmissionText(result, _system!, string.IsNullOrEmpty(title) ? null : title);
         }
 
         // ─── Scale ─────────────────────────────────────────────────────

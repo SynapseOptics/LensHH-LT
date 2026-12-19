@@ -185,6 +185,22 @@
         </StackPanel>
       </TabItem>
 
+      <!-- ═══ Coating Tab (polarization analyses only) ═══ -->
+      <TabItem Header="Coating">
+        <StackPanel Margin="16" Spacing="12">
+          <TextBlock Text="{Binding CoatingFolderHint}" TextWrapping="Wrap" FontStyle="Italic" Foreground="Gray" />
+          <DockPanel>
+            <TextBlock Text="Coating:" Width="130" VerticalAlignment="Center" />
+            <AutoCompleteBox Text="{Binding Coating}" ItemsSource="{Binding AvailableCoatings}"
+                             FilterMode="StartsWith" MinimumPrefixLength="0" Width="260"
+                             Watermark="(none)" HorizontalAlignment="Left" />
+          </DockPanel>
+          <CheckBox Content="Reverse the layer order" IsChecked="{Binding CoatingReversed}"
+                    ToolTip.Tip="A .tfd lists its layers from the incident medium to the substrate. LensHH-LT puts the substrate on the glass side of the surface; tick this to turn the stack round." />
+          <TextBlock Text="{Binding CoatingStatus}" TextWrapping="Wrap" />
+        </StackPanel>
+      </TabItem>
+
       <!-- ═══ Even Asphere Tab ═══ -->
       <TabItem Header="Even Asphere" IsVisible="{Binding IsEvenAsphere}">
         <ScrollViewer>

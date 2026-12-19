@@ -231,6 +231,9 @@ namespace LensHH.Core.IO
                 else
                     sb.AppendLine(FormatDouble("  DISZ", surface.Thickness));
 
+                if (!string.IsNullOrEmpty(surface.Coating))
+                    sb.AppendLine($"  COAT {surface.Coating}");
+
                 if (surface.ModelIndexEnabled)
                 {
                     // ZEMAX model glass: ___BLANK <flag> <solve> <Nd> <Vd> <dPgF> ...

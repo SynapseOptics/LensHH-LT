@@ -1,0 +1,236 @@
+# Polarization Ray Tracing
+
+LensHH-LT traces the polarization state of a ray through the lens and reports
+how much light gets through. At every surface the ray is refracted or reflected,
+by a bare (Fresnel) interface or by a thin-film coating. Between surfaces the
+glass absorbs some of it. The analyses answer questions such as:
+
+- What is the transmission of the lens, per field and wavelength, for
+  unpolarized light and for a given polarization?
+- How much does each surface lose, and how much does an anti-reflection coating
+  gain?
+- How are the light's polarization state, its diattenuation and its retardance
+  changed by the coatings and by fold mirrors?
+
+Polarization is **analysis only**. It never changes the lens, and there are no
+polarization operands in the merit function.
+
+## How it works
+
+The trace runs in two passes:
+
+1. **Geometry.** The ordinary real-ray trace, the same one every other analysis
+   uses, with ray aiming, vignetting factors and coordinate breaks. For each
+   surface it records the incoming and outgoing directions, the surface normal
+   and the path length in the medium before the surface.
+2. **Polarization.** A separate engine runs on that geometry:
+   - It turns each surface into a 3 × 3 polarization ray-tracing matrix.
+   - It multiplies the matrices together along the ray.
+   - It applies the internal transmittance of each glass along the path.
+
+   Bare surfaces use the Fresnel equations, and coated surfaces use the
+   characteristic-matrix method for thin-film stacks. Both work for absorbing
+   materials too, such as metals or an absorbing layer.
+
+The polarization pass reads only the geometry, so it does not change the ray
+path, the optimization or any other analysis.
+
+## Coatings
+
+A surface's coating is a **name**. Set it on the **Coating** tab of the
+surface's **Properties** dialog. The tab has:
+
+- a picker listing every coating LensHH-LT can find;
+- the **Reverse the layer order** option;
+- a line saying where the name resolves, or why it does not.
+
+### Coating files
+
+A coating is a **ThinFilmDesigner design file**, `<name>.tfd`. ThinFilmDesigner
+is the companion thin-film design program, and its JSON design file holds:
+
+- the layers, from the incident medium to the substrate;
+- each material's index model (Sellmeier, Cauchy, a tabulated n and k, or a
+  catalog glass);
+- the design's incident medium and substrate.
+
+LensHH-LT looks for `<name>.tfd` in this order:
+
+1. the folder of the lens file;
+2. the user's coating folder, `Documents\LensHH-LT\Coatings`;
+3. the coatings shipped with LensHH-LT (`catalogs\Coatings` in the install
+   folder).
+
+Name matching ignores case. A lens refers to its coatings by name only, so keep
+a project's own coatings next to its lens file and they will travel with it.
+
+### Shipped coatings
+
+| Name | What it is |
+|---|---|
+| `MGF2-QW` | A single quarter-wave layer of MgF₂ at 550 nm: the classic single-layer AR coating. |
+| `BBAR-VIS` | A 4-layer SiO₂ / Nb₂O₅ broadband visible AR. At normal incidence on n = 1.52, R is at most 0.4 % from 480 to 680 nm, rising to 1.2 % at 420 nm. |
+| `AL-BARE` | Bare aluminium, for mirrors. |
+| `AL-MGF2` | Protected aluminium: Al with a quarter-wave MgF₂ overcoat at 550 nm, for mirrors. |
+| `AG-BARE` | Bare silver, for mirrors. |
+| `IDEAL` | Built in. Every ray passes, or on a mirror is reflected, with no loss and no phase change. |
+| `ABSORB` | Built in. Every ray is stopped. |
+
+The metal data are Palik's, from the ThinFilmDesigner material database.
+
+### Which side is which
+
+A surface's own media replace the design's incident medium and substrate. For a
+lens surface, the coating's **substrate is the glass side**, whichever way the
+light travels. So:
+
+- a coating designed in air on glass is the right way round on both faces of a
+  lens;
+- light leaving the glass meets the last layer first;
+- **Reverse the layer order** turns the stack round, for a coating deposited on
+  the other side.
+
+On a **mirror** the light always meets the first layer first. The design's
+substrate (its exit medium, for example aluminium) is the reflector behind the
+stack.
+
+An uncoated mirror is a perfect reflector: it changes the polarization only as a
+mirror's geometry does. Give it `AL-BARE` or `AG-BARE` for a real metal.
+
+## Bulk absorption
+
+Glass absorbs light along the path. The absorption comes from the glass catalog's
+internal transmittance data: the `IT` lines of an AGF file, which give τ at
+wavelength λ through thickness d. From these LensHH-LT computes an absorption
+coefficient α = −ln(τ)/d:
+
+- rows at the same wavelength are averaged;
+- between wavelengths α is interpolated linearly;
+- beyond the first or last wavelength the nearest value is held.
+
+The transmittance along a path of length L is exp(−αL). Air, and glasses without
+`IT` data, do not absorb.
+
+## The Polarization window
+
+**Polarization ▸ Polarization Ray Trace and Transmission…** opens the window.
+These settings at the top apply to both tabs:
+
+- **Input polarization.** The choices are:
+  - Unpolarized;
+  - Linear X, Linear Y or Linear 45°;
+  - Right or Left circular;
+  - Custom: the amplitudes Ex and Ey and their phases, in degrees.
+- **Coatings.** Clear this to treat every surface as bare, which shows what the
+  coatings contribute.
+- **Bulk absorption.** Clear this to ignore the glasses' internal transmittance.
+- **Use vignetting factors**, as in the other analyses.
+
+Every report can be copied or saved as text.
+
+### Polarization Ray Trace
+
+This tab traces one ray, chosen by field, wavelength and normalized pupil
+coordinates Px, Py. The table has one row per surface:
+
+| Column | Meaning |
+|---|---|
+| Type | Refract, Reflect, Ideal (a paraxial or ABCD surface: no Fresnel loss), Frame (a coordinate break) or Image. |
+| Coating | The coating used, or `-` for a bare interface. |
+| AOI | Angle of incidence, in degrees. |
+| \|a_s\|, ph_s, \|a_p\|, ph_p | Amplitude and phase (degrees) of the s and p transmission or reflection coefficient. |
+| Ts/Rs, Tp/Rp | The power transmittance, or reflectance on a mirror, for s and for p. |
+| T int | Internal transmittance of the medium before the surface. |
+| Total | Transmission of the input light up to and including this surface. |
+
+Below the table the report gives:
+- the transmission for the input state, for unpolarized light, and for X and Y
+  linear light;
+- the exit electric field and the exit direction;
+- the exit polarization ellipse (orientation, ellipticity, axis ratio,
+  handedness) and the degree of polarization;
+- the Stokes vector;
+- the 3 × 3 polarization ray-tracing matrix **P** of the whole path.
+
+### Transmission
+
+This tab gives, for every field and every wavelength, the transmission averaged
+over the pupil. It has four columns: the input state, unpolarized light, X light
+and Y light.
+
+The pupil is sampled on a square grid clipped to the pupil circle:
+
+- a grid of *N* has px, py = −1 + 2i/N for i = 0 … N, so a 32 grid is 33 × 33
+  points, edges included;
+- a ray that is vignetted or fails counts as 0;
+- the sum is divided by every grid point inside the circle.
+
+Vignetting therefore lowers the transmission. The **Rays** column shows how many
+rays got through and how many were in the pupil. Each field's chief ray follows,
+surface by surface.
+
+## Conventions
+
+- **Amplitudes are flux-normalized.** |a_s|² and |a_p|² are the power that
+  passes, or is reflected, for that polarization, so the Total column adds up
+  energy directly. For a bare interface these are the Fresnel coefficients times
+  √(n₂ cos θ_t / n₁ cos θ_i).
+- **Phase.** Fields go as exp(−iωt), and complex indices are written n + ik with
+  k ≥ 0 for an absorbing material. ThinFilmDesigner computes in the opposite
+  (thin-film) convention, so its phases have the opposite sign; the reflectance
+  and transmittance are the same in both.
+- **s and p.** s is perpendicular to the plane of incidence, along k_in × k_out.
+  When the ray does not bend (normal incidence on a flat or a
+  dummy surface) s is taken from the surface normal, and for a ray along the normal
+  from the same x/y rule as the input basis.
+- **Input basis.** The x and y directions of the input light are fixed for each
+  ray: y′ is along k × x̂ and x′ is y′ × k. They are the global x and y for a ray
+  along the axis and stay smooth across the pupil. Unpolarized light is the
+  average of x′ and y′.
+- **Handedness.** "Right" means S₃ > 0.
+
+## From the CLI, MCP and API
+
+The CLI has the `polarization` command:
+
+```
+polarization coat 2 BBAR-VIS            set a surface's coating (none removes it; add reverse)
+polarization coatings                   coatings found, folders searched, coated surfaces
+polarization ray field=3 py=1 input=x   one ray, surface by surface
+polarization transmission grid=32 input=rcp out=transmission.txt
+```
+
+`input=` takes `unpolarized`, `x`, `y`, `45`, `rcp`, `lcp`, or `Ex,Ey[,phaseX,phaseY]`.
+The options are `nocoat`, `noabsorb`, `vignetting` and `out=<file>`.
+
+The MCP tools are `set_coating`, `list_coatings`, `polarization_ray_trace` and
+`polarization_transmission`.
+
+The API methods on `LensHHSession` are:
+- `SetCoating`;
+- `AvailableCoatings`;
+- `PolarizationRayTrace` and `PolarizationTransmission`, which return the
+  results as objects;
+- `ExportPolarizationRayText` and `ExportPolarizationTransmissionText`.
+
+Coatings are saved in `.lhlt` files. They are read from and written to `.zmx`
+files as `COAT <name>`; the name is kept, but a coating defined in another
+program's own coating file is not converted.
+
+## Accuracy
+
+- The thin-film engine agrees with ThinFilmDesigner to 1e-13 in R and T, and to
+  1e-9° in phase.
+- The polarization ray-tracing matrix agrees with the open-source Optiland
+  polarized ray tracer to rounding, about 1e-15. This was checked on an
+  air-spaced doublet, on and off axis.
+
+## Limits
+
+- Analysis only: there are no polarization merit operands.
+- Glasses are isotropic. Birefringent crystals and stress birefringence are not
+  modelled.
+- Each surface is one interaction. Light reflected back inside the lens (ghosts)
+  is not traced.
+- A coating does not change the ray path, because its thickness is not part of
+  the geometry.

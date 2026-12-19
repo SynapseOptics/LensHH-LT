@@ -588,6 +588,55 @@ public partial class SurfacePropertiesViewModel : ObservableObject
     }
 
     // Aperture tab
+    // ── Coating (polarization analysis only) ──────────────────────────────────────────────
+    private string? LensFolder => string.IsNullOrEmpty(_session.FilePath) ? null : System.IO.Path.GetDirectoryName(_session.FilePath);
+
+    /// <summary>Coating names that resolve here: IDEAL, ABSORB and every .tfd on the search folders.</summary>
+    public List<string> AvailableCoatings => LensHH.Core.Polarization.CoatingLibrary.AvailableNames(LensFolder);
+
+    public string Coating
+    {
+        get => _surface.Coating;
+        set
+        {
+            _surface.Coating = value ?? string.Empty;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(CoatingStatus));
+        }
+    }
+
+    public bool CoatingReversed
+    {
+        get => _surface.CoatingReversed;
+        set { _surface.CoatingReversed = value; OnPropertyChanged(); }
+    }
+
+    /// <summary>Where the coating name resolves, or why it does not.</summary>
+    public string CoatingStatus
+    {
+        get
+        {
+            var name = _surface.Coating;
+            if (string.IsNullOrWhiteSpace(name)) return "Uncoated: bare Fresnel interface.";
+            if (LensHH.Core.Polarization.CoatingLibrary.IsBuiltIn(name))
+                return name.Trim().ToUpperInvariant() == "IDEAL"
+                    ? "IDEAL: every ray passes (or, on a mirror, reflects) with no loss and no phase change."
+                    : "ABSORB: every ray is stopped.";
+            var file = LensHH.Core.Polarization.CoatingLibrary.FindFile(name, LensFolder);
+            if (file == null)
+                return $"Not found: {name}.tfd is not in the lens folder, {LensHH.Core.IO.CoatingFolders.UserFolder}, or the coatings shipped with LensHH-LT.";
+            try
+            {
+                var c = LensHH.Core.Polarization.CoatingLibrary.Resolve(name, LensFolder);
+                return $"{c.Layers.Count} layer(s), from {file}";
+            }
+            catch (Exception ex) { return $"Cannot read {file}: {ex.Message}"; }
+        }
+    }
+
+    public string CoatingFolderHint =>
+        $"A coating is a ThinFilmDesigner design, <name>.tfd. LensHH-LT looks for it in the lens file's folder, then {LensHH.Core.IO.CoatingFolders.UserFolder}, then the coatings shipped with LensHH-LT. Coatings are used only by the Polarization analyses.";
+
     public double InnerRadius
     {
         get => _surface.InnerRadius;

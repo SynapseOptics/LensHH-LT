@@ -196,6 +196,7 @@ $bundleCat = Join-Path $cMacOS 'catalogs'
 New-Item -ItemType Directory -Force (Join-Path $bundleCat 'Glass') | Out-Null
 Copy-Item (Join-Path $RepoRoot 'catalogs\Glass\*.AGF') (Join-Path $bundleCat 'Glass')
 Copy-Item (Join-Path $RepoRoot 'catalogs\FilteredGlassCatalogues') $bundleCat -Recurse
+if (Test-Path (Join-Path $RepoRoot 'catalogs\Coatings')) { Copy-Item (Join-Path $RepoRoot 'catalogs\Coatings') $bundleCat -Recurse }
 # Info.plist → Contents/Info.plist, real version injected (the repo copy
 # carries placeholder 1.0.0).
 $plist = Get-Content (Join-Path $RepoRoot 'src\LensHH.App\Info.plist') -Raw
@@ -258,6 +259,7 @@ $catDst = Join-Path $Staging 'catalogs'
 New-Item -ItemType Directory -Force (Join-Path $catDst 'Glass') | Out-Null
 Copy-Item (Join-Path $RepoRoot 'catalogs\Glass\*.AGF') (Join-Path $catDst 'Glass')
 Copy-Item (Join-Path $RepoRoot 'catalogs\FilteredGlassCatalogues') $catDst -Recurse
+if (Test-Path (Join-Path $RepoRoot 'catalogs\Coatings')) { Copy-Item (Join-Path $RepoRoot 'catalogs\Coatings') $catDst -Recurse }
 Copy-Item (Join-Path $RepoRoot 'catalogs\stock-lens-catalog.sqlite') $catDst
 robocopy (Join-Path $RepoRoot 'catalogs\Lenses') (Join-Path $catDst 'Lenses') *.lhlt /S /NFL /NDL /NJH /NJS | Out-Null
 if ($LASTEXITCODE -ge 8) { throw "robocopy stock lenses failed ($LASTEXITCODE)" }

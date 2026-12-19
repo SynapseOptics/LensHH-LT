@@ -102,6 +102,9 @@ namespace LensHH.Core.IO
         public double InnerRadius { get; set; }
         public double ObscurationRadius { get; set; }
         public double FloatingApertureRadius { get; set; }
+        // Coating by name (a ThinFilmDesigner .tfd, or IDEAL / ABSORB). Omitted when uncoated.
+        public string? Coating { get; set; }
+        public bool? CoatingReversed { get; set; }
         /// <summary>Outer radius of a clear aperture; blocks rays beyond it. Omitted when none.</summary>
         public double? ClapOuterRadius { get; set; }
         /// <summary>Mechanical semi-diameter: the drawn edge, never a ray block. Omitted when none.</summary>

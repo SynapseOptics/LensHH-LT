@@ -29,6 +29,7 @@ namespace LensHH.CLI
             dispatcher.Register(new MeritCommand());
             dispatcher.Register(new OptimizeCommand());
             dispatcher.Register(new ToleranceCommand());
+            dispatcher.Register(new PolarizationCommand());
             dispatcher.Register(new VariableCommand());
             dispatcher.Register(new DedupCommand());
 

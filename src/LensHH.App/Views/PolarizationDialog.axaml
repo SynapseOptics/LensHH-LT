@@ -1,0 +1,87 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:LensHH.App.ViewModels"
+        x:Class="LensHH.App.Views.PolarizationDialog"
+        x:DataType="vm:PolarizationDialogViewModel"
+        Title="Polarization"
+        Icon="avares://LensHH.App/Assets/icon_256.png"
+        Width="1100" Height="760" MinWidth="760" MinHeight="520"
+        WindowStartupLocation="CenterOwner" CanResize="True">
+
+  <Window.Styles>
+    <Style Selector="TabItem"><Setter Property="FontSize" Value="13" /></Style>
+    <Style Selector="TextBox.report">
+      <Setter Property="FontFamily" Value="Consolas,Menlo,DejaVu Sans Mono,monospace" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="IsReadOnly" Value="True" />
+      <Setter Property="AcceptsReturn" Value="True" />
+      <Setter Property="TextWrapping" Value="NoWrap" />
+    </Style>
+  </Window.Styles>
+
+  <DockPanel Margin="10">
+    <!-- Input polarization and options, shared by both tabs -->
+    <Border DockPanel.Dock="Top" BorderBrush="#CCC" BorderThickness="1" CornerRadius="4" Padding="10,8" Margin="0,0,0,8">
+      <StackPanel Spacing="8">
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <TextBlock Text="Input polarization:" VerticalAlignment="Center" FontWeight="SemiBold" />
+          <ComboBox ItemsSource="{Binding States}" SelectedIndex="{Binding SelectedState}" Width="210" />
+          <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsCustom}">
+            <TextBlock Text="Ex" VerticalAlignment="Center" />
+            <TextBox Text="{Binding Ex}" Width="64" />
+            <TextBlock Text="Ey" VerticalAlignment="Center" />
+            <TextBox Text="{Binding Ey}" Width="64" />
+            <TextBlock Text="Phase x (°)" VerticalAlignment="Center" />
+            <TextBox Text="{Binding PhaseX}" Width="64" />
+            <TextBlock Text="Phase y (°)" VerticalAlignment="Center" />
+            <TextBox Text="{Binding PhaseY}" Width="64" />
+          </StackPanel>
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="18">
+          <CheckBox Content="Coatings" IsChecked="{Binding IncludeCoatings}"
+                    ToolTip.Tip="Off: every surface is treated as uncoated (bare Fresnel)" />
+          <CheckBox Content="Bulk absorption" IsChecked="{Binding IncludeBulkAbsorption}"
+                    ToolTip.Tip="Internal transmittance of the glasses, from the catalogs' transmission data" />
+          <CheckBox Content="Use vignetting factors" IsChecked="{Binding UseVignettingFactors}" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <TextBlock DockPanel.Dock="Bottom" Text="{Binding StatusText}" TextWrapping="Wrap" Margin="0,8,0,0" />
+
+    <TabControl>
+      <TabItem Header="Polarization Ray Trace">
+        <DockPanel Margin="0,8,0,0">
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10" Margin="0,0,0,8">
+            <TextBlock Text="Field:" VerticalAlignment="Center" />
+            <ComboBox ItemsSource="{Binding FieldOptions}" SelectedIndex="{Binding SelectedFieldIndex}" Width="150" />
+            <TextBlock Text="Wavelength:" VerticalAlignment="Center" />
+            <ComboBox ItemsSource="{Binding WaveOptions}" SelectedIndex="{Binding SelectedWaveIndex}" Width="190" />
+            <TextBlock Text="Px:" VerticalAlignment="Center" />
+            <TextBox Text="{Binding Px}" Width="70" />
+            <TextBlock Text="Py:" VerticalAlignment="Center" />
+            <TextBox Text="{Binding Py}" Width="70" />
+            <Button Content="Trace" Command="{Binding TraceRayCommand}" IsEnabled="{Binding !IsBusy}" Width="90" />
+            <Button Content="Copy" Click="CopyRay_Click" />
+            <Button Content="Save..." Click="SaveRay_Click" />
+          </StackPanel>
+          <TextBox Classes="report" Text="{Binding RayText}" />
+        </DockPanel>
+      </TabItem>
+      <TabItem Header="Transmission">
+        <DockPanel Margin="0,8,0,0">
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10" Margin="0,0,0,8">
+            <TextBlock Text="Pupil grid:" VerticalAlignment="Center" />
+            <ComboBox ItemsSource="{Binding GridSizes}" SelectedItem="{Binding GridSize}" Width="90" />
+            <Button Content="Compute" Command="{Binding TransmissionCommand}" IsEnabled="{Binding !IsBusy}" Width="90" />
+            <Button Content="Copy" Click="CopyTransmission_Click" />
+            <Button Content="Save..." Click="SaveTransmission_Click" />
+            <TextBlock Text="Every field and wavelength, averaged over the pupil; each field's chief ray follows."
+                       VerticalAlignment="Center" Foreground="Gray" FontStyle="Italic" />
+          </StackPanel>
+          <TextBox Classes="report" Text="{Binding TransmissionText}" />
+        </DockPanel>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</Window>

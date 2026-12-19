@@ -611,6 +611,7 @@ public class GuiSession
         // The user's own catalogs (Documents\LensHH-LT\Glass): table glasses converted from
         // OpticStudio .ZTG files live there, so a lens saved with one resolves again.
         UserGlassCatalog.LoadInto(_glassCatalog);
+        CoatingFolders.Configure();
     }
 
     /// <summary>

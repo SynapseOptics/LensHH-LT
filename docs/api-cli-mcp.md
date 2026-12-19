@@ -144,6 +144,7 @@ prompt, or pass `--script <file>` to run a batch of commands.
 | `merit`   | Build and evaluate the merit function. |
 | `optimize`| Run Local LM, Multistart, Global Search (`optimize global`), Basin Hopping, Global Basin Hopping, Split Element, SPC or DE — and `optimize preview`, which reports which engine a run would use without running it. |
 | `analysis`| Run any analysis (spot, mtf, wavefront, seidel, etc.) and print results. |
+| `polarization` | Coatings by name, polarization ray trace of one ray, pupil-averaged transmission (see *Polarization Ray Tracing*). |
 | `log`     | Control log verbosity and output redirection. |
 | `script`  | Execute a file of CLI commands. |
 | `shell`   | Shell-out to the host OS. |
@@ -431,6 +432,7 @@ the session. The ~174 tools group as:
 | **Batch design search** (`BatchDesignSearchTools`) |  6 | `batch_design_search_start`, `batch_design_search_status`, `batch_design_search_keep`. |
 | **Sasian design** (`SasianDesignTools`) |  5 | `sasian_design_start`, `sasian_design_status`, `sasian_design_discard`. |
 | **DE pipeline** (`DePipelineTools`) |  5 | `de_pipeline_start`, `de_pipeline_status`, `de_pipeline_discard`. |
+| **Polarization** (`PolarizationTools`) |  4 | `set_coating`, `list_coatings`, `polarization_ray_trace`, `polarization_transmission`. |
 | **License** (`LicenseTools`)    |  2 | `license_status` — shows activation/trial state. |
 
 **Total:** ~174 tools.

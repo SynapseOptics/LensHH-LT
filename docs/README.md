@@ -48,6 +48,9 @@ and the programmatic interfaces.
 - **[GPU Acceleration](gpu-acceleration.md)** — configure the GPU
   options in Preferences and confirm they're running with the live GPU
   status chip; which optimizers use the GPU and which don't.
+- **[Polarization Ray Tracing](polarization.md)** — coatings from ThinFilmDesigner
+  files, glass absorption, a single ray surface by surface, and pupil-averaged
+  transmission for unpolarized or polarized light.
 - **[Tolerancing](tolerancing.md)** — sensitivity and Monte Carlo of a lens's
   manufacturing errors, with Monte Carlo MTF plots and trial lens files.
 - **[Glass Catalogs](glass-catalogs.md)** — AGF format, the five shipping

@@ -2,6 +2,35 @@
 
 All notable changes to LensHH-LT and the LensHH-LT-Engine.
 
+## 1.0.166 — unreleased
+
+### New
+
+- **Polarization ray tracing.** A new **Polarization** menu opens a window with two analyses:
+  - **Polarization Ray Trace** follows one ray surface by surface. For each surface it gives the
+    angle of incidence, the s and p amplitudes and phases, the Fresnel or coating T and R, the
+    glass's internal transmittance and the running transmission. It then gives the exit field,
+    its polarization ellipse, the Stokes vector and the 3 × 3 polarization ray-tracing matrix.
+  - **Transmission** gives the pupil-averaged transmission of every field and wavelength, for
+    the chosen input and for unpolarized, X and Y light.
+
+  The input can be unpolarized, linear, circular, or any Ex/Ey with phases. Coatings and bulk
+  absorption can each be switched off, to show what they contribute. The analysis never changes
+  the lens, and it adds no merit operands.
+  - **Coatings** are named per surface on a new **Coating** tab of the surface Properties dialog.
+    - A name is a ThinFilmDesigner design, `<name>.tfd`, looked for in this order: the lens
+      file's folder, `Documents\LensHH-LT\Coatings`, then the shipped coatings.
+    - The shipped coatings are `MGF2-QW`, `BBAR-VIS`, `AL-BARE`, `AL-MGF2` and `AG-BARE`; `IDEAL`
+      and `ABSORB` are built in.
+    - The stack's substrate is the glass side, and the layer order can be reversed.
+    - On a mirror, the design's substrate is the reflector.
+    - Coatings are saved in `.lhlt` files and read from and written to `.zmx` files (`COAT`).
+  - **Glass absorption** comes from the catalogs' internal transmittance data (AGF `IT` lines).
+  - CLI `polarization` (`coat`, `coatings`, `ray`, `transmission`). MCP `set_coating`,
+    `list_coatings`, `polarization_ray_trace`, `polarization_transmission`. API `SetCoating`,
+    `PolarizationRayTrace`, `PolarizationTransmission` and the text exports.
+  - A new User Guide chapter, **Polarization Ray Tracing**.
+
 ## 1.0.165 — 2026-12-12
 
 ### New

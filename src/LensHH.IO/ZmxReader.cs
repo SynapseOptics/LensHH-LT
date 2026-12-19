@@ -1020,6 +1020,12 @@ namespace LensHH.Core.IO
                         }
                         break;
 
+                    case "COAT":
+                        // Coating by name. LensHH resolves the name to a ThinFilmDesigner design
+                        // (<name>.tfd) when a polarization analysis runs.
+                        if (parts.Length > 1) surface.Coating = parts[1];
+                        break;
+
                     case "GLAS":
                         if (parts.Length > 1)
                         {

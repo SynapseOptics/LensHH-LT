@@ -211,6 +211,7 @@ namespace LensHH.CLI
 
                 // The user's own catalogs: table glasses converted from OpticStudio .ZTG files.
                 UserGlassCatalog.LoadInto(GlassCatalog);
+                CoatingFolders.Configure();
             }
             return GlassCatalog;
         }

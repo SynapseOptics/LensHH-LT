@@ -77,6 +77,8 @@ namespace LensHH.Core.IO
                     InnerRadius = s.InnerRadius,
                     ObscurationRadius = s.ObscurationRadius,
                     FloatingApertureRadius = s.FloatingApertureRadius,
+                    Coating = string.IsNullOrEmpty(s.Coating) ? null : s.Coating,
+                    CoatingReversed = s.CoatingReversed ? true : (bool?)null,
                     ClapOuterRadius = s.ClapOuterRadius > 0 ? s.ClapOuterRadius : (double?)null,
                     MechanicalSemiDiameter = s.MechanicalSemiDiameter > 0 ? s.MechanicalSemiDiameter : (double?)null,
                     CurvatureVariable = s.CurvatureVariable,

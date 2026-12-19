@@ -27,6 +27,7 @@ const order = [
   { file: 'merit-function.md',  title: 'Merit Function Reference' },
   { file: 'optimization.md',    title: 'Optimization' },
   { file: 'diffractive-surfaces.md', title: 'Diffractive Surfaces (Binary 2)' },
+  { file: 'polarization.md',    title: 'Polarization Ray Tracing' },
   { file: 'tolerancing.md',     title: 'Tolerancing' },
   { file: 'glass-catalogs.md',  title: 'Glass Catalogs' },
   { file: 'api-cli-mcp.md',     title: 'API, CLI, and MCP' },
