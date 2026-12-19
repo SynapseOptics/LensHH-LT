@@ -113,8 +113,9 @@ The transmittance along a path of length L is exp(−αL). Air, and glasses with
 
 ## The Polarization window
 
-**Polarization ▸ Polarization Ray Trace and Transmission…** opens the window.
-These settings at the top apply to both tabs:
+**Polarization ▸ Polarization Analysis…** opens the window. It has three tabs:
+Polarization Ray Trace, Transmission and Pupil Map. These settings at the top
+apply to all of them:
 
 - **Input polarization.** The choices are:
   - Unpolarized;
@@ -169,6 +170,44 @@ Vignetting therefore lowers the transmission. The **Rays** column shows how many
 rays got through and how many were in the pupil. Each field's chief ray follows,
 surface by surface.
 
+### Pupil Map
+
+This tab shows how the polarization changes across the pupil, for one field and
+one wavelength. Every point of the pupil grid (the same grid as the
+Transmission tab) is traced, and its **Jones matrix** is worked out. **Show**
+picks what is drawn:
+
+| Show | What it draws |
+|---|---|
+| Polarization ellipse | The polarization ellipse of the exit light at each point. Black lines are linear light, red ellipses right-handed, blue left-handed; the size is the field amplitude. For unpolarized input it draws the polarized part of the exit light. Large grids are thinned to at most 17 ellipses across. |
+| Transmission | The transmission of the input state at each point. |
+| Diattenuation | (Tmax − Tmin) / (Tmax + Tmin), where Tmax and Tmin are the highest and lowest transmission over all input states. |
+| Retardance | The phase difference, in degrees, that the ray picks up between its two eigen-polarizations. |
+| Cross-polarization | The share of the exit power in the polarization orthogonal to the input. It needs a polarized input. |
+| Jones pupil: amplitude | \|Jxx\|, \|Jxy\|, \|Jyx\|, \|Jyy\|. |
+| Jones pupil: phase | The phase of each element, in degrees. |
+
+Changing **Show** redraws the last map without tracing again. Vignetted points
+are black. **Save image** writes PNG or SVG, and **Copy data** and **Save data**
+give a summary followed by one row per pupil point.
+
+The summary gives:
+- the pupil-averaged transmission, the same figures as the Transmission tab;
+- the mean, RMS and largest diattenuation and retardance;
+- the largest ellipticity of the exit light;
+- for a polarized input, the power-weighted mean and the largest
+  cross-polarized share.
+
+The Polarization Ray Trace report ends with the same Jones matrix and properties
+for its one ray.
+
+**Retardance in an uncoated lens.** Even bare glass gives some retardance away
+from the meridional plane. The input and exit bases are tied to each ray's own
+direction, and a skew ray turns its plane of incidence from surface to surface,
+which shows up as a small rotation of the polarization: a circular retardance.
+This is part of what a polarization-sensitive instrument sees. On axis, a bare
+lens has no retardance at all.
+
 ## Conventions
 
 - **Amplitudes are flux-normalized.** |a_s|² and |a_p|² are the power that
@@ -188,6 +227,19 @@ surface by surface.
   along the axis and stay smooth across the pupil. Unpolarized light is the
   average of x′ and y′.
 - **Handedness.** "Right" means S₃ > 0.
+- **Jones matrix.** J maps the input field, in the input basis of the ray (x′,
+  y′), to the exit field, in the same rule's basis for the exit direction (x″,
+  y″). It uses the flux-normalized amplitudes, so |J e|² is the power that
+  passes for the input e. Its phases come from the interfaces only: the optical
+  path, which the Wavefront Map shows, is left out.
+- **Diattenuation and retardance** come from the polar decomposition J = U·H.
+  H = √(J†J) holds the diattenuation, and its axis is the input state that is
+  transmitted best. U holds the retardance, from 0 to 180°, and its axis is the
+  fast eigen-polarization. An axis's ellipticity is 0 for a linear retarder or
+  diattenuator and ±45° for a circular one. When J is singular, as for a
+  polarizer, retardance is undefined.
+- **Cross-polarization** compares the exit field with the input state, taking
+  x″ and y″ as the continuation of x′ and y′.
 
 ## From the CLI, MCP and API
 
@@ -198,20 +250,28 @@ polarization coat 2 BBAR-VIS            set a surface's coating (none removes it
 polarization coatings                   coatings found, folders searched, coated surfaces
 polarization ray field=3 py=1 input=x   one ray, surface by surface
 polarization transmission grid=32 input=rcp out=transmission.txt
+polarization map field=3 input=x show=retardance svg=retardance.svg out=map.txt
 ```
+
+`polarization map` takes `field=`, `wave=`, `grid=` and `input=`. It prints the summary and the
+point table. `svg=` draws one map; `show=` picks it: `ellipse` (the default), `transmission`,
+`diattenuation`, `retardance`, `cross`, `jones-amplitude` or `jones-phase`.
 
 `input=` takes `unpolarized`, `x`, `y`, `45`, `rcp`, `lcp`, or `Ex,Ey[,phaseX,phaseY]`.
 The options are `nocoat`, `noabsorb`, `vignetting` and `out=<file>`.
 
-The MCP tools are `set_coating`, `list_coatings`, `polarization_ray_trace` and
-`polarization_transmission`.
+The MCP tools are `set_coating`, `list_coatings`, `polarization_ray_trace`,
+`polarization_transmission` and `polarization_pupil_map`. The pupil-map tool returns the
+summary; `savePath` writes the point table and `svgPath` one map.
 
 The API methods on `LensHHSession` are:
 - `SetCoating`;
 - `AvailableCoatings`;
-- `PolarizationRayTrace` and `PolarizationTransmission`, which return the
-  results as objects;
-- `ExportPolarizationRayText` and `ExportPolarizationTransmissionText`.
+- `PolarizationRayTrace`, `PolarizationTransmission` and `PolarizationPupilMap`,
+  which return the results as objects;
+- `ExportPolarizationRayText`, `ExportPolarizationTransmissionText` and
+  `ExportPolarizationPupilMapText`;
+- `RenderPolarizationPupilMap`, which returns the SVG of one map.
 
 Coatings are saved in `.lhlt` files. They are read from and written to `.zmx`
 files as `COAT <name>`; the name is kept, but a coating defined in another
@@ -224,7 +284,10 @@ program's own coating file is not converted.
 - The polarization ray-tracing matrix agrees with the open-source Optiland
   polarized ray tracer to rounding, about 1e-15. This was checked on an
   air-spaced doublet, on and off axis.
-
+- The Jones pupil agrees with Optiland's Jones pupil analysis to about 2e-15, on
+  a 9 × 9 grid on and off axis.
+- Diattenuation and retardance are checked against known retarders,
+  diattenuators and their combinations.
 ## Limits
 
 - Analysis only: there are no polarization merit operands.

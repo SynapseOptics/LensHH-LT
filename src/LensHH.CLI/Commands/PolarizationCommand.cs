@@ -11,7 +11,7 @@ namespace LensHH.CLI.Commands
     public class PolarizationCommand : ICommand
     {
         public string Name => "polarization";
-        public string Description => "Polarization ray trace and transmission (coatings, bulk absorption)";
+        public string Description => "Polarization ray trace, transmission and pupil maps (coatings, bulk absorption)";
 
         public string Help => @"[bold]polarization[/] - Polarization analyses (the lens is never changed)
   [green]polarization coat <surface> <name|none> [[reverse]][/]   Set a surface's coating by name
@@ -25,6 +25,10 @@ namespace LensHH.CLI.Commands
   [green]polarization transmission [[grid=<n>]] [[input=<state>]] [[options]][/]
     Transmission averaged over the pupil for every field and wavelength (grid 32 = 33 x 33 points),
     then each field's chief ray.
+  [green]polarization map [[field=<n>]] [[wave=<n>]] [[grid=<n>]] [[input=<state>]] [[show=<map>]] [[svg=<file.svg>]] [[options]][/]
+    Pupil map: the Jones matrix, diattenuation, retardance and exit ellipse at every pupil point.
+    Prints the summary and the point table (out= writes it to a file); svg= draws one map:
+    show= ellipse (default) | transmission | diattenuation | retardance | cross | jones-amplitude | jones-phase
   input=  unpolarized (default) | x | y | 45 | rcp | lcp | Ex,Ey[[,phaseX,phaseY]] (phases in degrees)
   Options: nocoat (treat every surface as bare)  noabsorb (no bulk absorption)  vignetting (use vignetting factors)
            out=<file.txt> (write the report to a file)";
@@ -92,6 +96,24 @@ namespace LensHH.CLI.Commands
                         var res = PolarizationAnalysis.Transmission(system, glass, PolarizationReport.ParseState(Opt("input")),
                             Math.Max(2, Int("grid", 32)), options);
                         text = PolarizationReport.TransmissionText(res, system);
+                        break;
+                    }
+                    case "map":
+                    {
+                        int f = Int("field", 1) - 1, w = Int("wave", system.PrimaryWavelengthIndex + 1) - 1;
+                        if (f < 0 || f >= system.Fields.Count) throw new ArgumentException($"field must be 1..{system.Fields.Count}");
+                        if (w < 0 || w >= system.Wavelengths.Count) throw new ArgumentException($"wave must be 1..{system.Wavelengths.Count}");
+                        var kind = LensHH.Rendering.PolarizationPupilMapRenderer.ParseKind(Opt("show"));
+                        var map = PolarizationAnalysis.PupilMap(system, glass, f, w, PolarizationReport.ParseState(Opt("input")),
+                            Math.Clamp(Int("grid", 32), 2, 256), options);
+                        text = PolarizationReport.PupilMapText(map, system);
+                        if (Opt("svg") is { } svgPath)
+                        {
+                            File.WriteAllText(svgPath, LensHH.Rendering.PolarizationPupilMapRenderer.Render(map, kind,
+                                $"Field {f + 1}, wavelength {system.Wavelengths[w].Value.ToString("F4", CultureInfo.InvariantCulture)} µm"));
+                            AnsiConsole.MarkupLine($"Written: {Markup.Escape(Path.GetFullPath(svgPath))}");
+                            if (Opt("out") == null) text = PolarizationReport.PupilMapText(map, system, null, includePoints: false);
+                        }
                         break;
                     }
                     default:

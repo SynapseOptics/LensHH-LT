@@ -6,13 +6,18 @@ All notable changes to LensHH-LT and the LensHH-LT-Engine.
 
 ### New
 
-- **Polarization ray tracing.** A new **Polarization** menu opens a window with two analyses:
+- **Polarization ray tracing.** A new **Polarization** menu opens a window with three analyses:
   - **Polarization Ray Trace** follows one ray surface by surface. For each surface it gives the
     angle of incidence, the s and p amplitudes and phases, the Fresnel or coating T and R, the
     glass's internal transmittance and the running transmission. It then gives the exit field,
     its polarization ellipse, the Stokes vector and the 3 × 3 polarization ray-tracing matrix.
   - **Transmission** gives the pupil-averaged transmission of every field and wavelength, for
     the chosen input and for unpolarized, X and Y light.
+  - **Pupil Map** shows, for one field and wavelength, how the polarization varies across the
+    pupil: the exit polarization ellipses, the transmission, diattenuation, retardance and
+    cross-polarization, and the Jones pupil (amplitude and phase of each element). Maps save as
+    PNG or SVG, and the data as text. The ray trace report also gives its ray's Jones matrix,
+    diattenuation and retardance.
 
   The input can be unpolarized, linear, circular, or any Ex/Ey with phases. Coatings and bulk
   absorption can each be switched off, to show what they contribute. The analysis never changes
@@ -26,9 +31,10 @@ All notable changes to LensHH-LT and the LensHH-LT-Engine.
     - On a mirror, the design's substrate is the reflector.
     - Coatings are saved in `.lhlt` files and read from and written to `.zmx` files (`COAT`).
   - **Glass absorption** comes from the catalogs' internal transmittance data (AGF `IT` lines).
-  - CLI `polarization` (`coat`, `coatings`, `ray`, `transmission`). MCP `set_coating`,
-    `list_coatings`, `polarization_ray_trace`, `polarization_transmission`. API `SetCoating`,
-    `PolarizationRayTrace`, `PolarizationTransmission` and the text exports.
+  - CLI `polarization` (`coat`, `coatings`, `ray`, `transmission`, `map`). MCP `set_coating`,
+    `list_coatings`, `polarization_ray_trace`, `polarization_transmission`,
+    `polarization_pupil_map`. API `SetCoating`, `PolarizationRayTrace`, `PolarizationTransmission`,
+    `PolarizationPupilMap`, `RenderPolarizationPupilMap` and the text exports.
   - A new User Guide chapter, **Polarization Ray Tracing**.
 
 ## 1.0.165 — 2026-12-12

@@ -106,6 +106,8 @@ namespace LensHH.Core.IO
                 el.OrientationDeg, el.EllipticityDeg, el.AxisRatio, el.Handedness, el.DegreeOfPolarization));
             sb.AppendLine(string.Format(Inv, "Stokes (S0, S1, S2, S3): {0:F7}, {1:F7}, {2:F7}, {3:F7}", el.S0, el.S1, el.S2, el.S3));
             sb.AppendLine();
+            JonesLines(sb, r.Jones);
+            sb.AppendLine();
             sb.AppendLine("Polarization ray-tracing matrix P (global, rows; real + i·imaginary):");
             var P = r.PMatrix;
             for (int row = 0; row < 3; row++)
@@ -144,6 +146,76 @@ namespace LensHH.Core.IO
                 sb.AppendLine(new string('─', 100));
                 sb.Append(RayText(res.ChiefRays[f], $"Chief ray, field {f + 1}, primary wavelength"));
             }
+            return sb.ToString();
+        }
+
+        private static void JonesLines(StringBuilder sb, PolarizationJones j)
+        {
+            sb.AppendLine("Jones matrix (input x', y' of the launch direction → exit x'', y''; real + i·imaginary):");
+            sb.AppendLine("  " + C(j.Jxx) + "   " + C(j.Jxy));
+            sb.AppendLine("  " + C(j.Jyx) + "   " + C(j.Jyy));
+            sb.AppendLine(string.Format(Inv, "Diattenuation {0:F7}  (Tmax {1:F7}, Tmin {2:F7}; best-transmitted input at {3:F3}°, ellipticity {4:F3}°)",
+                j.Diattenuation, j.TMax, j.TMin, Z(j.DiattenuationAxisDeg), Z(j.DiattenuationEllipticityDeg)));
+            sb.AppendLine(j.RetardanceValid
+                ? string.Format(Inv, "Retardance    {0:F5}°  (fast axis at {1:F3}°, ellipticity {2:F3}°: 0 linear, ±45 circular)",
+                    Z(j.RetardanceDeg), Z(j.RetarderAxisDeg), Z(j.RetarderEllipticityDeg))
+                : "Retardance    undefined (the Jones matrix is singular)");
+            if (j.CrossPolarizedFraction is double c)
+                sb.AppendLine(string.Format(Inv, "Cross-polarized share of the exit power: {0:E4}", c));
+        }
+
+        private static string C(System.Numerics.Complex c) =>
+            string.Format(Inv, "{0,11:F7}{1}{2,10:F7}i", c.Real, c.Imaginary < 0 ? " - " : " + ", Math.Abs(c.Imaginary));
+
+        /// <summary>A polarization pupil map: summary, then one row per pupil point.</summary>
+        public static string PupilMapText(PolarizationPupilMap m, OpticalSystem system, string? title = null, bool includePoints = true)
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine(title ?? "Polarization Pupil Map");
+            sb.AppendLine();
+            sb.AppendLine(string.Format(Inv, "Field {0} (x, y) : {1:F6}, {2:F6}", m.FieldIndex + 1, m.FieldX, m.FieldY));
+            sb.AppendLine(string.Format(Inv, "Wavelength {0}   : {1:F6} µm", m.WavelengthIndex + 1, m.WavelengthUm));
+            sb.AppendLine("Input          : " + Describe(m.Input));
+            sb.AppendLine(string.Format(Inv, "Grid           : {0} x {0} (px, py = -1 + 2i/{0}, i = 0..{0}, inside the pupil circle)", m.GridSize));
+            sb.AppendLine(string.Format(Inv, "Rays           : {0} passed of {1} in the pupil", m.RaysPassed, m.RaysInPupil));
+            sb.AppendLine();
+            sb.AppendLine(string.Format(Inv, "Transmission (input / unpolarized / X / Y) : {0:F7} / {1:F7} / {2:F7} / {3:F7}",
+                m.Transmission, m.TransmissionUnpolarized, m.TransmissionX, m.TransmissionY));
+            sb.AppendLine(string.Format(Inv, "Diattenuation   mean {0:E4}  RMS {1:E4}  max {2:E4}", m.MeanDiattenuation, m.RmsDiattenuation, m.MaxDiattenuation));
+            sb.AppendLine(string.Format(Inv, "Retardance (°)  mean {0:E4}  RMS {1:E4}  max {2:E4}", m.MeanRetardanceDeg, m.RmsRetardanceDeg, m.MaxRetardanceDeg));
+            sb.AppendLine(string.Format(Inv, "Exit ellipticity, largest |χ| : {0:F4}°", m.MaxAbsEllipticityDeg));
+            if (m.MeanCrossPolarizedFraction is double c)
+                sb.AppendLine(string.Format(Inv, "Cross-polarized share  power-weighted mean {0:E4}  max {1:E4}", c, m.MaxCrossPolarizedFraction ?? 0));
+            sb.AppendLine();
+            sb.AppendLine("Jones matrices map the launch basis (x', y') to the exit basis (x'', y''): y = normalize(k × x̂),");
+            sb.AppendLine("x = y × k. Amplitudes are flux-normalized; phases come from the interfaces only (no optical path).");
+            sb.AppendLine("Orientation and ellipticity are of the exit light (for unpolarized input, its polarized part).");
+            if (!includePoints) return sb.ToString();
+            sb.AppendLine();
+            sb.AppendLine("    Px        Py        T(input)    Diatten.    Retard.(°)  Orient.(°)  Ellip.(°)   DoP        Cross      " +
+                          "Jxx re      Jxx im      Jxy re      Jxy im      Jyx re      Jyx im      Jyy re      Jyy im");
+            int n = m.GridSize + 1;
+            for (int jj = n - 1; jj >= 0; jj--)
+                for (int i = 0; i < n; i++)
+                {
+                    var p = m.Points[jj, i];
+                    if (p == null) continue;
+                    if (p.Jones == null)
+                    {
+                        sb.AppendLine(string.Format(Inv, "{0,9:F5} {1,9:F5}  vignetted or failed", p.Px, p.Py));
+                        continue;
+                    }
+                    var j = p.Jones;
+                    sb.AppendLine(string.Format(Inv,
+                        "{0,9:F5} {1,9:F5}  {2,-10:F7}  {3,-10:E3}  {4,-10}  {5,-10:F4}  {6,-10:F4}  {7,-9:F6}  {8,-9}  " +
+                        "{9,10:F7}  {10,10:F7}  {11,10:F7}  {12,10:F7}  {13,10:F7}  {14,10:F7}  {15,10:F7}  {16,10:F7}",
+                        p.Px, p.Py, j.TransmissionInput, j.Diattenuation,
+                        j.RetardanceValid ? Z(j.RetardanceDeg).ToString("F5", Inv) : "-",
+                        Z(j.Exit.OrientationDeg), Z(j.Exit.EllipticityDeg), j.Exit.DegreeOfPolarization,
+                        j.CrossPolarizedFraction is double x ? x.ToString("E2", Inv) : "-",
+                        j.Jxx.Real, j.Jxx.Imaginary, j.Jxy.Real, j.Jxy.Imaginary,
+                        j.Jyx.Real, j.Jyx.Imaginary, j.Jyy.Real, j.Jyy.Imaginary));
+                }
             return sb.ToString();
         }
 

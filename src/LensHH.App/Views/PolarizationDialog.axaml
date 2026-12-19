@@ -82,6 +82,32 @@
           <TextBox Classes="report" Text="{Binding TransmissionText}" />
         </DockPanel>
       </TabItem>
+      <TabItem Header="Pupil Map">
+        <DockPanel Margin="0,8,0,0">
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10" Margin="0,0,0,8">
+            <TextBlock Text="Field:" VerticalAlignment="Center" />
+            <ComboBox ItemsSource="{Binding FieldOptions}" SelectedIndex="{Binding SelectedFieldIndex}" Width="150" />
+            <TextBlock Text="Wavelength:" VerticalAlignment="Center" />
+            <ComboBox ItemsSource="{Binding WaveOptions}" SelectedIndex="{Binding SelectedWaveIndex}" Width="190" />
+            <TextBlock Text="Pupil grid:" VerticalAlignment="Center" />
+            <ComboBox ItemsSource="{Binding GridSizes}" SelectedItem="{Binding MapGridSize}" Width="90" />
+            <Button Content="Compute" Command="{Binding PupilMapCommand}" IsEnabled="{Binding !IsBusy}" Width="90" />
+            <TextBlock Text="Show:" VerticalAlignment="Center" />
+            <ComboBox ItemsSource="{Binding MapKinds}" SelectedIndex="{Binding MapKindIndex}" Width="200" />
+          </StackPanel>
+          <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="10" Margin="0,8,0,0">
+            <Button Content="Save image..." Click="SaveMapImage_Click" />
+            <Button Content="Copy data" Click="CopyMap_Click" />
+            <Button Content="Save data..." Click="SaveMap_Click" />
+            <TextBlock Text="Changing Show redraws the last map without tracing again."
+                       VerticalAlignment="Center" Foreground="Gray" FontStyle="Italic" />
+          </StackPanel>
+          <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+            <Image Source="{Binding MapImage}" Stretch="Uniform" StretchDirection="DownOnly"
+                   HorizontalAlignment="Center" VerticalAlignment="Top" />
+          </ScrollViewer>
+        </DockPanel>
+      </TabItem>
     </TabControl>
   </DockPanel>
 </Window>

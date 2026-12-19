@@ -1477,6 +1477,30 @@ namespace LensHH.API
             return PolarizationReport.TransmissionText(result, _system!, string.IsNullOrEmpty(title) ? null : title);
         }
 
+        /// <summary>Polarization pupil map of one field and wavelength (0-based; wavelengthIndex −1 = primary): the Jones
+        /// matrix, diattenuation, retardance and exit ellipse at every point of the (N+1)×(N+1) pupil grid.</summary>
+        public LensHH.Core.Polarization.PolarizationPupilMap PolarizationPupilMap(int fieldIndex, int wavelengthIndex = -1,
+            LensHH.Core.Polarization.PolarizationState? input = null, int gridSize = 32,
+            LensHH.Core.Polarization.PolarizationOptions? options = null)
+        {
+            EnsureSystem();
+            int w = wavelengthIndex < 0 ? _system!.PrimaryWavelengthIndex : wavelengthIndex;
+            return LensHH.Core.Polarization.PolarizationAnalysis.PupilMap(_system!, GlassCatalog, fieldIndex, w,
+                input ?? LensHH.Core.Polarization.PolarizationState.UnpolarizedLight, gridSize, PolOptions(options));
+        }
+
+        /// <summary>Text report of a polarization pupil map; includePoints false gives the summary only.</summary>
+        public string ExportPolarizationPupilMapText(LensHH.Core.Polarization.PolarizationPupilMap map, string title = "", bool includePoints = true)
+        {
+            EnsureSystem();
+            return PolarizationReport.PupilMapText(map, _system!, string.IsNullOrEmpty(title) ? null : title, includePoints);
+        }
+
+        /// <summary>SVG of a polarization pupil map: ellipses, a property map, or the Jones pupil.</summary>
+        public string RenderPolarizationPupilMap(LensHH.Core.Polarization.PolarizationPupilMap map,
+            Rendering.PolarizationMapKind kind = Rendering.PolarizationMapKind.Ellipse, string title = "") =>
+            Rendering.PolarizationPupilMapRenderer.Render(map, kind, title);
+
         // ─── Scale ─────────────────────────────────────────────────────
 
         /// <summary>Scale the entire optical system by a factor. Scales radii, thicknesses,

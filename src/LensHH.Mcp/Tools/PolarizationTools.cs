@@ -112,5 +112,44 @@ namespace LensHH.Mcp.Tools
                 return $"Error: {e.Message}";
             }
         }
+
+        [McpServerTool, Description("Polarization pupil map of one field and wavelength (numbered from 1; wavelength 0 = primary): " +
+            "at every point of the pupil grid the 2x2 Jones matrix (launch basis to exit basis, flux-normalized, interface phases " +
+            "only), diattenuation, retardance, the exit polarization ellipse and, for polarized input, the cross-polarized share. " +
+            "Returns the summary (pupil-averaged transmission; mean, RMS and max diattenuation and retardance; largest ellipticity). " +
+            "savePath writes the full per-point table; svgPath draws one map, show = ellipse | transmission | diattenuation | " +
+            "retardance | cross | jones-amplitude | jones-phase. gridSize N gives (N+1) x (N+1) points." + Input + Opts)]
+        public string PolarizationPupilMap(int field = 1, int wavelength = 0, int gridSize = 32, string input = "unpolarized",
+            string show = "ellipse", string? svgPath = null, string? savePath = null,
+            bool coatings = true, bool bulkAbsorption = true, bool useVignettingFactors = false)
+        {
+            try
+            {
+                var sys = _session.ValidSystem;
+                int f = field - 1, w = wavelength <= 0 ? sys.PrimaryWavelengthIndex : wavelength - 1;
+                if (f < 0 || f >= sys.Fields.Count) return $"Error: field must be 1..{sys.Fields.Count}.";
+                if (w < 0 || w >= sys.Wavelengths.Count) return $"Error: wavelength must be 1..{sys.Wavelengths.Count}.";
+                var kind = LensHH.Rendering.PolarizationPupilMapRenderer.ParseKind(show);
+                var map = PolarizationAnalysis.PupilMap(sys, _session.GlassCatalog, f, w, PolarizationReport.ParseState(input),
+                    Math.Clamp(gridSize, 2, 256), Options(coatings, bulkAbsorption, useVignettingFactors));
+                var notes = new System.Text.StringBuilder();
+                if (!string.IsNullOrWhiteSpace(savePath))
+                {
+                    File.WriteAllText(savePath, PolarizationReport.PupilMapText(map, sys));
+                    notes.AppendLine($"Written: {Path.GetFullPath(savePath)}");
+                }
+                if (!string.IsNullOrWhiteSpace(svgPath))
+                {
+                    File.WriteAllText(svgPath, LensHH.Rendering.PolarizationPupilMapRenderer.Render(map, kind,
+                        $"Field {field}, wavelength {sys.Wavelengths[w].Value.ToString("F4", System.Globalization.CultureInfo.InvariantCulture)} µm"));
+                    notes.AppendLine($"Written: {Path.GetFullPath(svgPath)}");
+                }
+                return PolarizationReport.PupilMapText(map, sys, null, includePoints: false) + notes;
+            }
+            catch (Exception e) when (e is ArgumentException or InvalidOperationException or IOException or System.Text.Json.JsonException)
+            {
+                return $"Error: {e.Message}";
+            }
+        }
     }
 }

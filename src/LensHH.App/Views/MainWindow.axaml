@@ -164,7 +164,7 @@
       <!-- Polarization: analysis only, like Tolerancing it opens a window of its own and never
            changes the lens. Coatings are set per surface (Surface Properties, Coating tab). -->
       <MenuItem Header="_Polarization">
-        <MenuItem Header="_Polarization Ray Trace and Transmission..." Click="Polarization_Click" />
+        <MenuItem Header="_Polarization Analysis..." Click="Polarization_Click" />
       </MenuItem>
       <!-- Optional host-contributed menu. Empty (and hidden) in the standard build;
            a host may populate AppExtensions.MenuItems before the window loads. -->
