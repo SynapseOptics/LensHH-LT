@@ -18,22 +18,19 @@ namespace LensHH.Mcp.Tools
         public PolarizationTools(McpSession session) => _session = session;
 
         private const string Input =
-            " input: 'unpolarized' (default), 'x', 'y', '45', 'rcp', 'lcp', or 'Ex,Ey[,phaseX,phaseY]' (phases in degrees).";
+            " input: 'unpolarized', 'x', 'y', '45', 'rcp', 'lcp', or 'Ex,Ey[,phaseX,phaseY]' (phases in degrees).";
 
         private const string Opts =
             " coatings=false treats every surface as bare; bulkAbsorption=false ignores the glasses' internal transmittance; " +
             "useVignettingFactors applies the fields' vignetting factors. Analysis only: the lens is never changed.";
 
+        private const string Remember =
+            " Settings left out use the ones this session remembers (polarization_settings shows them; at first: unpolarized, " +
+            "coatings and bulk absorption on, vignetting factors off, grid 32, show ellipse); settings given are remembered for " +
+            "later calls. The reply starts with the settings used.";
+
         private string? LensFolder => string.IsNullOrEmpty(_session.CurrentFilePath)
             ? null : Path.GetDirectoryName(Path.GetFullPath(_session.CurrentFilePath));
-
-        private PolarizationOptions Options(bool coatings, bool bulkAbsorption, bool useVignettingFactors) => new()
-        {
-            LensFolder = LensFolder,
-            IncludeCoatings = coatings,
-            IncludeBulkAbsorption = bulkAbsorption,
-            UseVignettingFactors = useVignettingFactors,
-        };
 
         [McpServerTool, Description("Set a surface's coating by name, for the polarization analyses. A name resolves to <name>.tfd " +
             "(a ThinFilmDesigner design) in the lens file's folder, then Documents/LensHH-LT/Coatings, then the coatings shipped " +
@@ -80,23 +77,91 @@ namespace LensHH.Mcp.Tools
             return string.Join("\n", lines);
         }
 
-        [McpServerTool, Description("Polarization ray trace of one ray (field and wavelength numbered from 1; px, py normalized pupil " +
-            "coordinates): per surface the angle of incidence, s and p amplitudes (flux-normalized) and phases, Fresnel or coating " +
-            "T and R, internal transmittance and running transmission; then the exit field, its ellipse and Stokes vector, and the " +
-            "3x3 polarization ray-tracing matrix." + Input + Opts)]
-        public string PolarizationRayTrace(int field = 1, int wavelength = 0, double px = 0, double py = 1, string input = "unpolarized",
-            bool coatings = true, bool bulkAbsorption = true, bool useVignettingFactors = false)
+        // ─── Remembered settings ────────────────────────────────────────────
+
+        /// <summary>
+        /// Store the settings a call gives (null = not given) and return the session's settings.
+        /// Everything is checked before anything is stored, so a call with a bad value changes nothing.
+        /// </summary>
+        private PolarizationSettings Apply(string? input, bool? coatings, bool? bulkAbsorption, bool? useVignettingFactors,
+            int? transmissionGridSize = null, int? mapGridSize = null, string? show = null)
+        {
+            var s = _session.Polarization;
+            if (string.IsNullOrWhiteSpace(input)) input = null;
+            if (string.IsNullOrWhiteSpace(show)) show = null;
+            if (input != null) PolarizationReport.ParseState(input);
+            if (show != null) LensHH.Rendering.PolarizationPupilMapRenderer.ParseKind(show);
+            if (input != null) s.SetInput(input);
+            if (show != null) s.SetMapShow(show);
+            if (coatings.HasValue) s.Coatings = coatings.Value;
+            if (bulkAbsorption.HasValue) s.BulkAbsorption = bulkAbsorption.Value;
+            if (useVignettingFactors.HasValue) s.UseVignettingFactors = useVignettingFactors.Value;
+            if (transmissionGridSize.HasValue) s.SetTransmissionGridSize(transmissionGridSize.Value);
+            if (mapGridSize.HasValue) s.SetMapGridSize(mapGridSize.Value);
+            return s;
+        }
+
+        private PolarizationOptions Options(PolarizationSettings s) => new()
+        {
+            LensFolder = LensFolder,
+            IncludeCoatings = s.Coatings,
+            IncludeBulkAbsorption = s.BulkAbsorption,
+            UseVignettingFactors = s.UseVignettingFactors,
+        };
+
+        /// <summary>Field (from 1) and wavelength (0 = primary) as 0-based indices, or an error message.</summary>
+        private static string? Indices(LensHH.Core.Models.OpticalSystem sys, int field, int wavelength, out int f, out int w)
+        {
+            f = field - 1;
+            w = wavelength <= 0 ? sys.PrimaryWavelengthIndex : wavelength - 1;
+            if (f < 0 || f >= sys.Fields.Count) return $"Error: field must be 1..{sys.Fields.Count}.";
+            if (w < 0 || w >= sys.Wavelengths.Count) return $"Error: wavelength must be 0 (primary) or 1..{sys.Wavelengths.Count}.";
+            return null;
+        }
+
+        [McpServerTool, Description("Show, change or reset the polarization settings this session remembers: input, coatings, " +
+            "bulkAbsorption, useVignettingFactors, transmissionGridSize (polarization_transmission), mapGridSize and show " +
+            "(polarization_pupil_map). Any polarization tool also remembers the settings it is given, as the GUI's Polarization " +
+            "window does, so they need giving only when they change. reset=true restores the defaults (unpolarized, coatings and " +
+            "bulk absorption on, vignetting factors off, grids 32, show ellipse) before applying anything else given." + Input)]
+        public string PolarizationSettings(string? input = null, bool? coatings = null, bool? bulkAbsorption = null,
+            bool? useVignettingFactors = null, int? transmissionGridSize = null, int? mapGridSize = null, string? show = null,
+            bool reset = false)
+        {
+            try
+            {
+                if (reset)
+                {
+                    // Check before resetting, so a bad value leaves the settings as they were.
+                    if (!string.IsNullOrWhiteSpace(input)) PolarizationReport.ParseState(input);
+                    if (!string.IsNullOrWhiteSpace(show)) LensHH.Rendering.PolarizationPupilMapRenderer.ParseKind(show);
+                    _session.Polarization.Reset();
+                }
+                return Apply(input, coatings, bulkAbsorption, useVignettingFactors, transmissionGridSize, mapGridSize, show).Describe();
+            }
+            catch (ArgumentException e) { return $"Error: {e.Message}"; }
+        }
+
+        // ─── Analyses (text) ────────────────────────────────────────────────
+
+        [McpServerTool, Description("Polarization ray trace of one ray (field and wavelength numbered from 1, wavelength 0 = primary; " +
+            "px, py normalized pupil coordinates): per surface the angle of incidence, s and p amplitudes (flux-normalized) and " +
+            "phases, Fresnel or coating T and R, internal transmittance and running transmission; then the exit field, its ellipse " +
+            "and Stokes vector, the Jones matrix, diattenuation, retardance, and the 3x3 polarization ray-tracing matrix." +
+            Input + Opts + Remember)]
+        public string PolarizationRayTrace(int field = 1, int wavelength = 0, double px = 0, double py = 1, string? input = null,
+            bool? coatings = null, bool? bulkAbsorption = null, bool? useVignettingFactors = null)
         {
             try
             {
                 var sys = _session.ValidSystem;
-                int f = field - 1, w = wavelength <= 0 ? sys.PrimaryWavelengthIndex : wavelength - 1;
-                if (f < 0 || f >= sys.Fields.Count) return $"Error: field must be 1..{sys.Fields.Count}.";
-                if (w < 0 || w >= sys.Wavelengths.Count) return $"Error: wavelength must be 1..{sys.Wavelengths.Count}.";
+                var err = Indices(sys, field, wavelength, out int f, out int w);
+                if (err != null) return err;
+                var s = Apply(input, coatings, bulkAbsorption, useVignettingFactors);
                 double fx = 0.0;
                 var r = PolarizationAnalysis.TraceRay(sys, _session.GlassCatalog, sys.Fields[f].Y, px, py, w,
-                    PolarizationReport.ParseState(input), Options(coatings, bulkAbsorption, useVignettingFactors), fx, f);
-                return PolarizationReport.RayText(r);
+                    PolarizationReport.ParseState(s.Input), Options(s), fx, f);
+                return s.Summary() + "\n\n" + PolarizationReport.RayText(r);
             }
             catch (Exception e) when (e is ArgumentException or InvalidOperationException or IOException or System.Text.Json.JsonException)
             {
@@ -106,19 +171,20 @@ namespace LensHH.Mcp.Tools
 
         [McpServerTool, Description("Polarization transmission: for every field and wavelength the transmission averaged over the pupil " +
             "for the input state, unpolarized light and X and Y linear light, then each field's chief ray surface by surface. " +
-            "gridSize N samples px, py = -1 + 2i/N, i = 0..N, inside the pupil circle (32 = 33 x 33 points); a vignetted ray " +
-            "counts 0." + Input + Opts + " savePath also writes the report to a text file.")]
-        public string PolarizationTransmission(string input = "unpolarized", int gridSize = 32, bool coatings = true,
-            bool bulkAbsorption = true, bool useVignettingFactors = false, string? savePath = null)
+            "gridSize N samples px, py = -1 + 2i/N, i = 0..N, inside the pupil circle (default 32 = 33 x 33 points); a vignetted " +
+            "ray counts 0." + Input + Opts + Remember + " savePath also writes the report to a text file.")]
+        public string PolarizationTransmission(string? input = null, int? gridSize = null, bool? coatings = null,
+            bool? bulkAbsorption = null, bool? useVignettingFactors = null, string? savePath = null)
         {
             try
             {
                 var sys = _session.ValidSystem;
-                var res = PolarizationAnalysis.Transmission(sys, _session.GlassCatalog, PolarizationReport.ParseState(input),
-                    Math.Clamp(gridSize, 2, 256), Options(coatings, bulkAbsorption, useVignettingFactors));
+                var s = Apply(input, coatings, bulkAbsorption, useVignettingFactors, transmissionGridSize: gridSize);
+                var res = PolarizationAnalysis.Transmission(sys, _session.GlassCatalog, PolarizationReport.ParseState(s.Input),
+                    s.TransmissionGridSize, Options(s));
                 var text = PolarizationReport.TransmissionText(res, sys);
                 if (!string.IsNullOrWhiteSpace(savePath)) File.WriteAllText(savePath, text);
-                return text;
+                return s.Summary() + "\n\n" + text;
             }
             catch (Exception e) when (e is ArgumentException or InvalidOperationException or IOException or System.Text.Json.JsonException)
             {
@@ -131,20 +197,21 @@ namespace LensHH.Mcp.Tools
             "only), diattenuation, retardance, the exit polarization ellipse and, for polarized input, the cross-polarized share. " +
             "Returns the summary (pupil-averaged transmission; mean, RMS and max diattenuation and retardance; largest ellipticity). " +
             "savePath writes the full per-point table; svgPath draws one map, show = ellipse | transmission | diattenuation | " +
-            "retardance | cross | jones-amplitude | jones-phase. gridSize N gives (N+1) x (N+1) points." + Input + Opts)]
-        public string PolarizationPupilMap(int field = 1, int wavelength = 0, int gridSize = 32, string input = "unpolarized",
-            string show = "ellipse", string? svgPath = null, string? savePath = null,
-            bool coatings = true, bool bulkAbsorption = true, bool useVignettingFactors = false)
+            "retardance | cross | jones-amplitude | jones-phase. gridSize N gives (N+1) x (N+1) points (default 32)." +
+            Input + Opts + Remember)]
+        public string PolarizationPupilMap(int field = 1, int wavelength = 0, int? gridSize = null, string? input = null,
+            string? show = null, string? svgPath = null, string? savePath = null,
+            bool? coatings = null, bool? bulkAbsorption = null, bool? useVignettingFactors = null)
         {
             try
             {
                 var sys = _session.ValidSystem;
-                int f = field - 1, w = wavelength <= 0 ? sys.PrimaryWavelengthIndex : wavelength - 1;
-                if (f < 0 || f >= sys.Fields.Count) return $"Error: field must be 1..{sys.Fields.Count}.";
-                if (w < 0 || w >= sys.Wavelengths.Count) return $"Error: wavelength must be 1..{sys.Wavelengths.Count}.";
-                var kind = LensHH.Rendering.PolarizationPupilMapRenderer.ParseKind(show);
-                var map = PolarizationAnalysis.PupilMap(sys, _session.GlassCatalog, f, w, PolarizationReport.ParseState(input),
-                    Math.Clamp(gridSize, 2, 256), Options(coatings, bulkAbsorption, useVignettingFactors));
+                var err = Indices(sys, field, wavelength, out int f, out int w);
+                if (err != null) return err;
+                var s = Apply(input, coatings, bulkAbsorption, useVignettingFactors, mapGridSize: gridSize, show: show);
+                var kind = LensHH.Rendering.PolarizationPupilMapRenderer.ParseKind(s.MapShow);
+                var map = PolarizationAnalysis.PupilMap(sys, _session.GlassCatalog, f, w, PolarizationReport.ParseState(s.Input),
+                    s.MapGridSize, Options(s));
                 var notes = new System.Text.StringBuilder();
                 if (!string.IsNullOrWhiteSpace(savePath))
                 {
@@ -155,9 +222,9 @@ namespace LensHH.Mcp.Tools
                 {
                     File.WriteAllText(svgPath, LensHH.Rendering.PolarizationPupilMapRenderer.Render(map, kind,
                         $"Field {field}, wavelength {sys.Wavelengths[w].Value.ToString("F4", System.Globalization.CultureInfo.InvariantCulture)} µm"));
-                    notes.AppendLine($"Written: {Path.GetFullPath(svgPath)}");
+                    notes.AppendLine($"Written: {Path.GetFullPath(svgPath)} ({s.MapShow})");
                 }
-                return PolarizationReport.PupilMapText(map, sys, null, includePoints: false) + notes;
+                return s.Summary() + "\n\n" + PolarizationReport.PupilMapText(map, sys, null, includePoints: false) + notes;
             }
             catch (Exception e) when (e is ArgumentException or InvalidOperationException or IOException or System.Text.Json.JsonException)
             {
@@ -167,39 +234,41 @@ namespace LensHH.Mcp.Tools
 
         // ─── Render window (RenderApp) ──────────────────────────────────────
 
-        private Dictionary<string, object> RenderParams(string input, bool coatings, bool bulkAbsorption,
-            bool useVignettingFactors, string? savePngPath) => new()
+        private Dictionary<string, object> RenderParams(PolarizationSettings s, string? savePngPath) => new()
         {
-            ["Input"] = input ?? "unpolarized",
-            ["Coatings"] = coatings,
-            ["BulkAbsorption"] = bulkAbsorption,
-            ["UseVignettingFactors"] = useVignettingFactors,
+            ["Input"] = s.Input,
+            ["Coatings"] = s.Coatings,
+            ["BulkAbsorption"] = s.BulkAbsorption,
+            ["UseVignettingFactors"] = s.UseVignettingFactors,
             ["LensFolder"] = LensFolder ?? "",
             ["SavePngPath"] = savePngPath ?? "",
         };
 
-        /// <summary>Check the arguments here, so a bad field or input is reported plainly rather
-        /// than as a render error; send the request; and remember it for refresh_render.</summary>
-        private async Task<string> Render(string analysis, Dictionary<string, object> parms, int field, int wavelength,
+        /// <summary>Check the field and wavelength, apply and remember the settings, send the
+        /// request, and remember it for refresh_render.</summary>
+        private async Task<string> Render(string analysis, int field, int wavelength,
+            Func<PolarizationSettings> apply, Action<Dictionary<string, object>, PolarizationSettings> extra,
             string what, string? savePngPath)
         {
             try
             {
                 var sys = _session.ValidSystem;
-                if (field < 1 || field > sys.Fields.Count) return $"Error: field must be 1..{sys.Fields.Count}.";
-                if (wavelength < 0 || wavelength > sys.Wavelengths.Count) return $"Error: wavelength must be 0 (primary) or 1..{sys.Wavelengths.Count}.";
-                PolarizationReport.ParseState((string)parms["Input"]);
-                parms["FieldIndex"] = field - 1;
+                var err = Indices(sys, field, wavelength, out int f, out _);
+                if (err != null) return err;
+                var s = apply();
+                var parms = RenderParams(s, savePngPath);
+                extra(parms, s);
+                parms["FieldIndex"] = f;
                 parms["WavelengthIndex"] = wavelength - 1;   // -1 = primary
                 try { LensHH.Core.Analysis.SemiDiameterSolver.Solve(_session.System, _session.GlassCatalog, accurateApertures: true); } catch { }
                 var response = await RenderAppClient.SendAsync(_session.System, analysis, parms);
                 if (!response.Success) return $"Render error: {response.Error}";
-                var tracked = new Dictionary<string, object>(parms) { ["SavePngPath"] = "" };
                 _session.LastRenderedAnalysis = analysis;
-                _session.LastRenderedParams = tracked;
-                return string.IsNullOrWhiteSpace(savePngPath)
+                _session.LastRenderedParams = new Dictionary<string, object>(parms) { ["SavePngPath"] = "" };
+                string shown = string.IsNullOrWhiteSpace(savePngPath)
                     ? $"{what} displayed in render window."
                     : $"{what} displayed in render window and saved to {Path.GetFullPath(savePngPath)}.";
+                return shown + "\n" + s.Summary();
             }
             catch (Exception e) when (e is ArgumentException or InvalidOperationException or IOException)
             {
@@ -211,41 +280,37 @@ namespace LensHH.Mcp.Tools
             "wavelength 0 = primary). show = ellipse (the exit polarization ellipse at each point: black linear, red right-handed, " +
             "blue left-handed) | transmission | diattenuation | retardance | cross (cross-polarized share; polarized input only) | " +
             "jones-amplitude | jones-phase (the 2x2 Jones pupil). gridSize N gives (N+1) x (N+1) points. savePngPath also saves " +
-            "the picture as a PNG. polarization_pupil_map returns the numbers." + Input + Opts)]
-        public Task<string> RenderPolarizationPupilMap(int field = 1, int wavelength = 0, string show = "ellipse",
-            int gridSize = 32, string input = "unpolarized", bool coatings = true, bool bulkAbsorption = true,
-            bool useVignettingFactors = false, string? savePngPath = null)
-        {
-            var p = RenderParams(input, coatings, bulkAbsorption, useVignettingFactors, savePngPath);
-            p["Show"] = show ?? "ellipse";
-            p["GridSize"] = gridSize;
-            return Render("PolarizationPupilMap", p, field, wavelength, "Polarization pupil map", savePngPath);
-        }
+            "the picture as a PNG. polarization_pupil_map returns the numbers." + Input + Opts + Remember)]
+        public Task<string> RenderPolarizationPupilMap(int field = 1, int wavelength = 0, string? show = null,
+            int? gridSize = null, string? input = null, bool? coatings = null, bool? bulkAbsorption = null,
+            bool? useVignettingFactors = null, string? savePngPath = null)
+            => Render("PolarizationPupilMap", field, wavelength,
+                () => Apply(input, coatings, bulkAbsorption, useVignettingFactors, mapGridSize: gridSize, show: show),
+                (p, s) => { p["Show"] = s.MapShow; p["GridSize"] = s.MapGridSize; },
+                "Polarization pupil map", savePngPath);
 
         [McpServerTool, Description("Show the polarization transmission report in the render window: for every field and wavelength " +
             "the pupil-averaged transmission for the input state, unpolarized, X and Y light, then each field's chief ray surface " +
             "by surface. savePngPath also saves the picture as a PNG. polarization_transmission returns the same report as text." +
-            Input + Opts)]
-        public Task<string> RenderPolarizationTransmission(string input = "unpolarized", int gridSize = 32, bool coatings = true,
-            bool bulkAbsorption = true, bool useVignettingFactors = false, string? savePngPath = null)
-        {
-            var p = RenderParams(input, coatings, bulkAbsorption, useVignettingFactors, savePngPath);
-            p["GridSize"] = gridSize;
-            return Render("PolarizationTransmission", p, 1, 0, "Polarization transmission", savePngPath);
-        }
+            Input + Opts + Remember)]
+        public Task<string> RenderPolarizationTransmission(string? input = null, int? gridSize = null, bool? coatings = null,
+            bool? bulkAbsorption = null, bool? useVignettingFactors = null, string? savePngPath = null)
+            => Render("PolarizationTransmission", 1, 0,
+                () => Apply(input, coatings, bulkAbsorption, useVignettingFactors, transmissionGridSize: gridSize),
+                (p, s) => p["GridSize"] = s.TransmissionGridSize,
+                "Polarization transmission", savePngPath);
 
         [McpServerTool, Description("Show the polarization ray trace of one ray in the render window (field and wavelength numbered " +
             "from 1, wavelength 0 = primary; px, py normalized pupil coordinates): surface by surface AOI, s and p amplitudes and " +
             "phases, T and R, then the exit ellipse, Stokes vector, Jones matrix, diattenuation, retardance and the P matrix. " +
-            "savePngPath also saves the picture as a PNG. polarization_ray_trace returns the same report as text." + Input + Opts)]
+            "savePngPath also saves the picture as a PNG. polarization_ray_trace returns the same report as text." +
+            Input + Opts + Remember)]
         public Task<string> RenderPolarizationRayTrace(int field = 1, int wavelength = 0, double px = 0, double py = 1,
-            string input = "unpolarized", bool coatings = true, bool bulkAbsorption = true, bool useVignettingFactors = false,
+            string? input = null, bool? coatings = null, bool? bulkAbsorption = null, bool? useVignettingFactors = null,
             string? savePngPath = null)
-        {
-            var p = RenderParams(input, coatings, bulkAbsorption, useVignettingFactors, savePngPath);
-            p["Px"] = px;
-            p["Py"] = py;
-            return Render("PolarizationRayTrace", p, field, wavelength, "Polarization ray trace", savePngPath);
-        }
+            => Render("PolarizationRayTrace", field, wavelength,
+                () => Apply(input, coatings, bulkAbsorption, useVignettingFactors),
+                (p, s) => { p["Px"] = px; p["Py"] = py; },
+                "Polarization ray trace", savePngPath);
     }
 }

@@ -293,6 +293,14 @@ The MCP tools are:
   the pupil map in any of its views (`show`), and the two reports as text pages.
   `savePngPath` also saves the picture, and `refresh_render` redraws it after the lens
   changes.
+- `polarization_settings`, which shows, changes or resets the settings the session
+  remembers. Like the GUI's Polarization window, every polarization tool keeps the
+  settings it is given (`input`, `coatings`, `bulkAbsorption`, `useVignettingFactors`,
+  the transmission and pupil-map `gridSize`, and the pupil-map `show`) and uses them in
+  later calls that leave them out. Each reply starts with the settings it used. They
+  last for the session, across lens loads; `reset=true` restores the defaults
+  (unpolarized; coatings and bulk absorption on; vignetting factors off; grids 32;
+  show ellipse).
 
 The API methods on `LensHHSession` are:
 - `SetCoating`;

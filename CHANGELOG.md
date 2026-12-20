@@ -48,6 +48,10 @@ All notable changes to LensHH-LT and the LensHH-LT-Engine.
     `render_polarization_ray_trace` (the reports as text pages). Each can also save a PNG, and
     `refresh_render` redraws them. `set_coating` and `list_coatings` say which layer faces which
     medium, and warn when `reversed` puts the stack's substrate side towards the air.
+  - The MCP remembers the polarization settings (input, coatings, bulk absorption, vignetting
+    factors, grid sizes, pupil-map view) for the session, as the GUI window does: a setting given to
+    any polarization tool is used by later calls until changed. `polarization_settings` shows,
+    changes and resets them, and each reply starts with the settings it used.
   - A new User Guide chapter, **Polarization Ray Tracing**.
 
 ### Fixed

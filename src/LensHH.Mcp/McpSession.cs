@@ -321,6 +321,9 @@ namespace LensHH.Mcp
             return OptilandWriter.Write(_system, filePath, GlassCatalog);
         }
 
+        /// <summary>The polarization analysis settings, remembered across calls (polarization_settings).</summary>
+        public PolarizationSettings Polarization { get; } = new PolarizationSettings();
+
         /// <summary>Last rendered analysis name (e.g. "FftMtf", "SpotDiagram").</summary>
         public string? LastRenderedAnalysis { get; set; }
 
