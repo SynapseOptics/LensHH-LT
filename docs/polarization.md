@@ -40,7 +40,12 @@ path, the optimization or any other analysis.
 A surface's coating is a **name**. Set it on the **Coating** tab of the
 surface's **Properties** dialog. The tab has:
 
-- a picker listing every coating LensHH-LT can find;
+- a drop-down list of every coating LensHH-LT can find: **(none)** for a bare
+  interface, `IDEAL`, `ABSORB`, then every `.tfd` in the folders below;
+- **Refresh**, which reads the folders again after you add a `.tfd` while the
+  dialog is open;
+- **Open folder**, which opens your coating folder
+  (`Documents\LensHH-LT\Coatings`), creating it if needed;
 - the **Reverse the layer order** option;
 - a line saying where the name resolves, or why it does not.
 

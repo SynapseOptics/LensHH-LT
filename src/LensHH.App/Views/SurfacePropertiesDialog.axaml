@@ -189,12 +189,15 @@
       <TabItem Header="Coating">
         <StackPanel Margin="16" Spacing="12">
           <TextBlock Text="{Binding CoatingFolderHint}" TextWrapping="Wrap" FontStyle="Italic" Foreground="Gray" />
-          <DockPanel>
+          <StackPanel Orientation="Horizontal" Spacing="6">
             <TextBlock Text="Coating:" Width="130" VerticalAlignment="Center" />
-            <AutoCompleteBox Text="{Binding Coating}" ItemsSource="{Binding AvailableCoatings}"
-                             FilterMode="StartsWith" MinimumPrefixLength="0" Width="260"
-                             Watermark="(none)" HorizontalAlignment="Left" />
-          </DockPanel>
+            <ComboBox ItemsSource="{Binding CoatingChoices}" SelectedItem="{Binding SelectedCoatingChoice}"
+                      Width="260" MaxDropDownHeight="400" />
+            <Button Content="Refresh" Click="RefreshCoatings_Click"
+                    ToolTip.Tip="Read the coating folders again, for a .tfd added while this window is open." />
+            <Button Content="Open folder" Click="OpenCoatingFolder_Click"
+                    ToolTip.Tip="Open your coating folder (Documents\LensHH-LT\Coatings). Put a .tfd there, then press Refresh." />
+          </StackPanel>
           <CheckBox Content="Reverse the layer order" IsChecked="{Binding CoatingReversed}"
                     ToolTip.Tip="A .tfd lists its layers from the incident medium to the substrate. LensHH-LT puts the substrate on the glass side of the surface; tick this to turn the stack round." />
           <TextBlock Text="{Binding CoatingStatus}" TextWrapping="Wrap" />

@@ -25,4 +25,24 @@ public partial class SurfacePropertiesDialog : Window
     }
 
     private void Cancel_Click(object? sender, RoutedEventArgs e) => Close();
+
+    private void RefreshCoatings_Click(object? sender, RoutedEventArgs e) =>
+        (DataContext as SurfacePropertiesViewModel)?.RefreshCoatings();
+
+    private void OpenCoatingFolder_Click(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not SurfacePropertiesViewModel vm) return;
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = vm.UserCoatingFolder,
+                UseShellExecute = true
+            });
+        }
+        catch (System.Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Open coating folder failed: {ex.Message}");
+        }
+    }
 }

@@ -591,8 +591,62 @@ public partial class SurfacePropertiesViewModel : ObservableObject
     // ── Coating (polarization analysis only) ──────────────────────────────────────────────
     private string? LensFolder => string.IsNullOrEmpty(_session.FilePath) ? null : System.IO.Path.GetDirectoryName(_session.FilePath);
 
-    /// <summary>Coating names that resolve here: IDEAL, ABSORB and every .tfd on the search folders.</summary>
-    public List<string> AvailableCoatings => LensHH.Core.Polarization.CoatingLibrary.AvailableNames(LensFolder);
+    /// <summary>The drop-down entry that means "no coating".</summary>
+    public const string NoCoatingChoice = "(none)";
+
+    private List<string>? _coatingChoices;
+
+    /// <summary>The coating drop-down: (none), IDEAL, ABSORB, every .tfd on the search folders,
+    /// and, if the surface names a coating that is not found, that name too, so it is not lost.</summary>
+    public List<string> CoatingChoices => _coatingChoices ??= BuildCoatingChoices();
+
+    private List<string> BuildCoatingChoices()
+    {
+        var list = new List<string> { NoCoatingChoice };
+        list.AddRange(LensHH.Core.Polarization.CoatingLibrary.AvailableNames(LensFolder));
+        var current = _surface.Coating?.Trim();
+        if (!string.IsNullOrEmpty(current) && !list.Any(n => string.Equals(n, current, StringComparison.OrdinalIgnoreCase)))
+            list.Add(current!);
+        return list;
+    }
+
+    /// <summary>The drop-down selection, matched to the surface's coating name without regard to case.</summary>
+    public string SelectedCoatingChoice
+    {
+        get
+        {
+            var name = _surface.Coating?.Trim();
+            if (string.IsNullOrEmpty(name)) return NoCoatingChoice;
+            return CoatingChoices.FirstOrDefault(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase)) ?? name!;
+        }
+        set
+        {
+            // A ComboBox sets null while its item list is being replaced: ignore that.
+            if (value == null) return;
+            Coating = value == NoCoatingChoice ? string.Empty : value;
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>Re-read the coating folders, for a .tfd added while the dialog is open.</summary>
+    public void RefreshCoatings()
+    {
+        _coatingChoices = null;
+        OnPropertyChanged(nameof(CoatingChoices));
+        OnPropertyChanged(nameof(SelectedCoatingChoice));
+        OnPropertyChanged(nameof(CoatingStatus));
+    }
+
+    /// <summary>The user's coating folder (Documents\LensHH-LT\Coatings), created if missing.</summary>
+    public string UserCoatingFolder
+    {
+        get
+        {
+            var f = LensHH.Core.IO.CoatingFolders.UserFolder;
+            try { System.IO.Directory.CreateDirectory(f); } catch (Exception) { }
+            return f;
+        }
+    }
 
     public string Coating
     {

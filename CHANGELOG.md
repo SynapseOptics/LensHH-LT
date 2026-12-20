@@ -23,6 +23,8 @@ All notable changes to LensHH-LT and the LensHH-LT-Engine.
   absorption can each be switched off, to show what they contribute. The analysis never changes
   the lens, and it adds no merit operands.
   - **Coatings** are named per surface on a new **Coating** tab of the surface Properties dialog.
+    - The tab lists every coating found in a drop-down, with **Refresh** and **Open folder**
+      buttons.
     - A name is a ThinFilmDesigner design, `<name>.tfd`, looked for in this order: the lens
       file's folder, `Documents\LensHH-LT\Coatings`, then the shipped coatings.
     - The shipped coatings are `MGF2-QW`, `BBAR-VIS`, `AL-BARE`, `AL-MGF2` and `AG-BARE`; `IDEAL`
