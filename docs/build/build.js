@@ -9,22 +9,20 @@ const docsDir    = process.argv[2];
 const outputHtml = process.argv[3];
 const version    = process.argv[4] || 'dev';
 
-const order = [
-  { file: 'README.md',          title: 'Overview' },
-  { file: 'getting-started.md', title: 'Getting Started' },
-  { file: 'analyses.md',        title: 'Analyses Reference' },
-  { file: 'merit-function.md',  title: 'Merit Function Reference' },
-  { file: 'optimization.md',    title: 'Optimization' },
-  { file: 'diffractive-surfaces.md',    title: 'Diffractive Surfaces (Binary 2)' },
-  { file: 'vignetting-factors.md',      title: 'Automatic Vignetting Factors' },
-  { file: 'semi-diameter-variables.md', title: 'Semi-Diameter as an Optimization Variable' },
-  { file: 'gpu-acceleration.md',        title: 'GPU Acceleration' },
-  { file: 'polarization.md',    title: 'Polarization Ray Tracing' },
-  { file: 'tolerancing.md',     title: 'Tolerancing' },
-  { file: 'glass-catalogs.md',  title: 'Glass Catalogs' },
-  { file: 'api-cli-mcp.md',     title: 'API, CLI, and MCP' },
-  { file: 'building.md',        title: 'Building from Source' },
-];
+const { order, checkLinks, checkAnchors, MD_LINK, addHeadingIds } = require('./chapters');
+checkLinks(docsDir);
+
+// Each chapter gets an anchor id, and links between pages ([text](foo.md),
+// [text](foo.md#sub)) become links inside the PDF: to the chapter, or to the
+// section when one is named (every heading gets a GitHub-style id below).
+const chapterAnchor = new Map(order.map((s, i) => [s.file.toLowerCase(), `chapter-${i + 1}`]));
+function rewriteMdLinks(md) {
+  return md.replace(MD_LINK, (full, target, frag) => {
+    const id = chapterAnchor.get(path.basename(target).toLowerCase());
+    if (!id) return full;
+    return frag ? `](${frag})` : `](#${id})`;
+  });
+}
 
 const css = `
   @page { size: Letter; margin: 0.8in 0.75in; }
@@ -79,16 +77,17 @@ let html = `<!DOCTYPE html>
   </ol>
 </div>`;
 
+const usedIds = new Set(order.map((_s, i) => `chapter-${i + 1}`));
 let first = true;
 for (const section of order) {
   const p = path.join(docsDir, section.file);
   if (!fs.existsSync(p)) continue;
-  const md = fs.readFileSync(p, 'utf-8');
+  const md = rewriteMdLinks(fs.readFileSync(p, 'utf-8'));
   // Strip the first H1 of each section so we insert our own with
   // consistent page-break behavior.
   const stripped = md.replace(/^#\s+.+\n+/, '');
-  html += `\n<h1${first ? ' class="first"' : ''}>${section.title}</h1>\n`;
-  html += marked.parse(stripped);
+  html += `\n<h1 id="${chapterAnchor.get(section.file.toLowerCase())}"${first ? ' class="first"' : ''}>${section.title}</h1>\n`;
+  html += addHeadingIds(marked.parse(stripped), usedIds);
   first = false;
 }
 
@@ -101,5 +100,6 @@ html = html.replace(
 );
 
 html += `</body></html>`;
+checkAnchors(html, 'User Guide PDF');
 fs.writeFileSync(outputHtml, html);
 console.log(`Wrote ${outputHtml} (${html.length} bytes)`);

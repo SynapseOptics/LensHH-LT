@@ -39,6 +39,19 @@ All notable changes to LensHH-LT and the LensHH-LT-Engine.
     `PolarizationPupilMap`, `RenderPolarizationPupilMap` and the text exports.
   - A new User Guide chapter, **Polarization Ray Tracing**.
 
+### Fixed
+
+- **User Guide links on the website and in the PDF.**
+  - The website help now has every chapter of the PDF. The **Automatic Vignetting Factors**,
+    **Semi-Diameter as an Optimization Variable**, **GPU Acceleration** and **Building from
+    Source** chapters were missing from it, so their links in the Overview did not open.
+  - Both now include **Agent Workflow — Stock-Lens-Based Design** and **Sasian Design —
+    Stock-Lens Triplet Pipeline**, which were in neither.
+  - Links to a section of another chapter now jump to that section. In the PDF, links between
+    chapters now work.
+  - The Analyses Reference names the relative illumination operand correctly (`ILL`, not
+    `RI`).
+
 ## 1.0.165 — 2026-12-12
 
 ### New

@@ -1350,7 +1350,7 @@ Watch for two patterns:
 **Optimization → Global Basin Hopping HJ+LM…**
 
 Global Basin Hopping is the **cooperative, run-until-you-say-stop** version of
-parallel [Basin Hopping](#basin-hopping-hj-lm). Plain parallel basin hopping
+parallel [Basin Hopping](#basin-hopping-hj--lm). Plain parallel basin hopping
 launches one chain per core, runs each to completion once, and returns the best;
 the global version never stops a chain — when a chain **stalls** it **restarts
 from the best basin any *other* chain has found** and keeps digging, for as long

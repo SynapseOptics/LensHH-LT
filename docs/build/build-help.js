@@ -20,33 +20,15 @@ const docsDir    = process.argv[2];
 const outputFile = process.argv[3];
 const version    = process.argv[4] || 'dev';
 
-const order = [
-  { file: 'README.md',          title: 'Overview' },
-  { file: 'getting-started.md', title: 'Getting Started' },
-  { file: 'analyses.md',        title: 'Analyses Reference' },
-  { file: 'merit-function.md',  title: 'Merit Function Reference' },
-  { file: 'optimization.md',    title: 'Optimization' },
-  { file: 'diffractive-surfaces.md', title: 'Diffractive Surfaces (Binary 2)' },
-  { file: 'polarization.md',    title: 'Polarization Ray Tracing' },
-  { file: 'tolerancing.md',     title: 'Tolerancing' },
-  { file: 'glass-catalogs.md',  title: 'Glass Catalogs' },
-  { file: 'api-cli-mcp.md',     title: 'API, CLI, and MCP' },
-];
+const { order, checkLinks, checkAnchors, githubSlug, addHeadingIds } = require('./chapters');
+checkLinks(docsDir);
 
 marked.setOptions({ gfm: true, headerIds: false, mangle: false });
 
 // Slugify a heading text into a URL-safe id. Collisions are avoided by
 // appending "-N" suffixes while walking the document.
 function slugify(text, used) {
-  let base = text
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '') || 'section';
-  let slug = base;
-  let n = 2;
-  while (used.has(slug)) slug = `${base}-${n++}`;
-  used.add(slug);
-  return slug;
+  return githubSlug(text, used);
 }
 
 // Render one file; return { html, sections } where sections is a list of
@@ -129,11 +111,13 @@ function renderFile(mdText, chapterId, chapterTitle, usedSlugs) {
   let h1Idx = 0, h2Idx = 0;
   const h1Slugs = sections.filter(s => s.level === 1).map(s => s.id);
   const h2Slugs = sections.filter(s => s.level === 2).map(s => s.id);
-  html = html.replace(/<h([12])(?![^>]*id=)>([^<]*)<\/h\1>/g, (_m, level, inner) => {
+  html = html.replace(/<h([12])(?![^>]*id=)>([\s\S]*?)<\/h\1>/g, (_m, level, inner) => {
     const lvl = Number(level);
     const id = lvl === 1 ? (h1Slugs[h1Idx++] || '') : (h2Slugs[h2Idx++] || '');
     return id ? `<h${lvl} id="${id}">${inner}</h${lvl}>` : `<h${lvl}>${inner}</h${lvl}>`;
   });
+  // h3/h4 are not in the outline, but links point at them too.
+  html = addHeadingIds(html, usedSlugs);
 
   return { html, sections };
 }
@@ -392,5 +376,6 @@ const html = `<!DOCTYPE html>
 </html>`;
 
 fs.mkdirSync(path.dirname(outputFile), { recursive: true });
+checkAnchors(html, 'User Guide help');
 fs.writeFileSync(outputFile, html);
 console.log(`Wrote ${outputFile} (${html.length} bytes, ${allDocs.length} indexed sections)`);

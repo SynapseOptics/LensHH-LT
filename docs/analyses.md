@@ -465,8 +465,8 @@ would drop substantially faster than `cos⁴`.
 | **Field pts** | Field samples between 0 and max. Default 50. |
 | **Pupil samples** | Boundary-search azimuth count. Default 36 — increase to 48 or 72 for systems with sharp vignetting boundaries. |
 
-The same `RI` operand is available in the merit function — see
-[Merit Function Reference](merit-function.md#first-order--system-operands)
+The same quantity is available in the merit function as the `ILL` operand — see
+[Merit Function Reference](merit-function.md#system-operands)
 — and uses the same boundary-search routine.
 
 For wide-angle and retrofocus designs the curve can briefly exceed
