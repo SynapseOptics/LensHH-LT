@@ -2323,6 +2323,9 @@ public partial class MainWindow : Window
                 DataContext = new SurfacePropertiesViewModel(row.UnderlyingSurface, VM.Session)
             };
             await dialog.ShowDialog(this);
+            // The coating is written straight to the surface, so refresh the Coating cell
+            // whichever button closed the dialog.
+            row.RefreshCoating();
         }
     }
 }

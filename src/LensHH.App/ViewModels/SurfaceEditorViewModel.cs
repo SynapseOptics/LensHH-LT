@@ -30,6 +30,36 @@ public partial class SurfaceRowViewModel : ObservableObject
     }
 
     public int Index => _surface.Index;
+
+    // ── Coating column (polarization analyses only) ──
+    private CoatingInfo? _coatingInfo;
+    private CoatingInfo CoatingDetails => _coatingInfo ??=
+        CoatingInfo.Describe(_session.System, _surface, CoatingInfo.LensFolder(_session.FilePath));
+
+    /// <summary>The coating name, "(reversed)" appended when the layer order is reversed; empty
+    /// for an uncoated surface.</summary>
+    public string CoatingDisplay => CoatingDetails.ColumnText;
+
+    /// <summary>Tooltip: where the coating resolves, which way round it is, and any warning.</summary>
+    public string? CoatingTip => CoatingDetails.HasCoating ? CoatingDetails.Summary : null;
+
+    /// <summary>Red: the named coating is not found or cannot be read.</summary>
+    public bool IsCoatingMissing => CoatingDetails.IsMissing;
+
+    /// <summary>Amber: the coating is not used on this surface, or Reverse looks like a mistake.</summary>
+    public bool IsCoatingSuspect => !CoatingDetails.IsMissing
+        && (CoatingDetails.IsIgnored || CoatingDetails.Warning.Length > 0);
+
+    /// <summary>Re-read the coating after the Properties dialog closes.</summary>
+    public void RefreshCoating()
+    {
+        _coatingInfo = null;
+        OnPropertyChanged(nameof(CoatingDisplay));
+        OnPropertyChanged(nameof(CoatingTip));
+        OnPropertyChanged(nameof(IsCoatingMissing));
+        OnPropertyChanged(nameof(IsCoatingSuspect));
+    }
+
     public string SurfaceLabel => _surface.Index == 0 ? "OBJ" :
         (_surface.Index == _session.System.Surfaces.Count - 1 ? "IMG" : _surface.Index.ToString());
 
@@ -500,6 +530,7 @@ public partial class SurfaceRowViewModel : ObservableObject
         OnPropertyChanged(nameof(IsGlassUnresolved));
         OnPropertyChanged(nameof(GlassDisplay));
         OnPropertyChanged(nameof(IsModelGlass));
+        RefreshCoating(); // a glass edit can turn a glass-to-glass face into a glass-to-air one
         OnPropertyChanged(nameof(IsGlassCellReadOnly));
         OnPropertyChanged(nameof(IsFixedSemiDiameter));
         OnPropertyChanged(nameof(IsCaEditable));

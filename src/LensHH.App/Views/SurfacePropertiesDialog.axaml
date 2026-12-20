@@ -198,9 +198,19 @@
             <Button Content="Open folder" Click="OpenCoatingFolder_Click"
                     ToolTip.Tip="Open your coating folder (Documents\LensHH-LT\Coatings). Put a .tfd there, then press Refresh." />
           </StackPanel>
-          <CheckBox Content="Reverse the layer order" IsChecked="{Binding CoatingReversed}"
-                    ToolTip.Tip="A .tfd lists its layers from the incident medium to the substrate. LensHH-LT puts the substrate on the glass side of the surface; tick this to turn the stack round." />
+          <StackPanel Spacing="2">
+            <CheckBox Content="Reverse the layer order" IsChecked="{Binding CoatingReversed}"
+                      ToolTip.Tip="A .tfd lists its layers from the incident medium to the substrate. LensHH-LT puts the substrate on the glass side of the surface; tick this to turn the stack round." />
+            <TextBlock Margin="28,0,0,0" TextWrapping="Wrap" Foreground="Gray" FontStyle="Italic"
+                       Text="Usually off, on both faces of a lens. The coating is always put with its substrate side on the glass, so a glass-to-air face needs nothing set. Tick this only for a .tfd that lists its layers from the glass outward, or a coating deliberately deposited the other way round." />
+          </StackPanel>
           <TextBlock Text="{Binding CoatingStatus}" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding CoatingOrientation}" TextWrapping="Wrap"
+                     IsVisible="{Binding CoatingOrientation, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <Border IsVisible="{Binding HasCoatingWarning}" BorderBrush="#C08000" BorderThickness="1"
+                  Background="#FFF4D6" CornerRadius="3" Padding="8,6">
+            <TextBlock Text="{Binding CoatingWarning}" TextWrapping="Wrap" Foreground="#5A3D00" />
+          </Border>
         </StackPanel>
       </TabItem>
 

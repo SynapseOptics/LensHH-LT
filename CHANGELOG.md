@@ -25,6 +25,12 @@ All notable changes to LensHH-LT and the LensHH-LT-Engine.
   - **Coatings** are named per surface on a new **Coating** tab of the surface Properties dialog.
     - The tab lists every coating found in a drop-down, with **Refresh** and **Open folder**
       buttons.
+    - The tab says which layer faces which medium. It warns when **Reverse the layer order**
+      puts the stack's substrate side towards the air: a glass-to-air face is already handled,
+      so an ordinary coating needs Reverse off on both faces of a lens.
+    - A new **Coating** column in the Lens Data Editor, after **Properties**, shows each surface's
+      coating, with the details on hover. The name is red when the coating cannot be found, and
+      amber when it is not used on that surface or Reverse looks wrong.
     - A name is a ThinFilmDesigner design, `<name>.tfd`, looked for in this order: the lens
       file's folder, `Documents\LensHH-LT\Coatings`, then the shipped coatings.
     - The shipped coatings are `MGF2-QW`, `BBAR-VIS`, `AL-BARE`, `AL-MGF2` and `AG-BARE`; `IDEAL`

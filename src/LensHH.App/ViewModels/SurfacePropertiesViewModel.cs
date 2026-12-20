@@ -634,7 +634,7 @@ public partial class SurfacePropertiesViewModel : ObservableObject
         _coatingChoices = null;
         OnPropertyChanged(nameof(CoatingChoices));
         OnPropertyChanged(nameof(SelectedCoatingChoice));
-        OnPropertyChanged(nameof(CoatingStatus));
+        RaiseCoatingInfo();
     }
 
     /// <summary>The user's coating folder (Documents\LensHH-LT\Coatings), created if missing.</summary>
@@ -655,38 +655,36 @@ public partial class SurfacePropertiesViewModel : ObservableObject
         {
             _surface.Coating = value ?? string.Empty;
             OnPropertyChanged();
-            OnPropertyChanged(nameof(CoatingStatus));
+            RaiseCoatingInfo();
         }
     }
 
     public bool CoatingReversed
     {
         get => _surface.CoatingReversed;
-        set { _surface.CoatingReversed = value; OnPropertyChanged(); }
+        set { _surface.CoatingReversed = value; OnPropertyChanged(); RaiseCoatingInfo(); }
+    }
+
+    private CoatingInfo Info => CoatingInfo.Describe(_session.System, _surface, LensFolder);
+
+    private void RaiseCoatingInfo()
+    {
+        OnPropertyChanged(nameof(CoatingStatus));
+        OnPropertyChanged(nameof(CoatingOrientation));
+        OnPropertyChanged(nameof(CoatingWarning));
+        OnPropertyChanged(nameof(HasCoatingWarning));
     }
 
     /// <summary>Where the coating name resolves, or why it does not.</summary>
-    public string CoatingStatus
-    {
-        get
-        {
-            var name = _surface.Coating;
-            if (string.IsNullOrWhiteSpace(name)) return "Uncoated: bare Fresnel interface.";
-            if (LensHH.Core.Polarization.CoatingLibrary.IsBuiltIn(name))
-                return name.Trim().ToUpperInvariant() == "IDEAL"
-                    ? "IDEAL: every ray passes (or, on a mirror, reflects) with no loss and no phase change."
-                    : "ABSORB: every ray is stopped.";
-            var file = LensHH.Core.Polarization.CoatingLibrary.FindFile(name, LensFolder);
-            if (file == null)
-                return $"Not found: {name}.tfd is not in the lens folder, {LensHH.Core.IO.CoatingFolders.UserFolder}, or the coatings shipped with LensHH-LT.";
-            try
-            {
-                var c = LensHH.Core.Polarization.CoatingLibrary.Resolve(name, LensFolder);
-                return $"{c.Layers.Count} layer(s), from {file}";
-            }
-            catch (Exception ex) { return $"Cannot read {file}: {ex.Message}"; }
-        }
-    }
+    public string CoatingStatus => Info.Status;
+
+    /// <summary>Which layer faces which medium, with Reverse applied.</summary>
+    public string CoatingOrientation => Info.Orientation;
+
+    /// <summary>A Reverse setting that is probably a mistake (substrate side towards the air).</summary>
+    public string CoatingWarning => Info.Warning;
+
+    public bool HasCoatingWarning => Info.Warning.Length > 0;
 
     public string CoatingFolderHint =>
         $"A coating is a ThinFilmDesigner design, <name>.tfd. LensHH-LT looks for it in the lens file's folder, then {LensHH.Core.IO.CoatingFolders.UserFolder}, then the coatings shipped with LensHH-LT. Coatings are used only by the Polarization analyses.";

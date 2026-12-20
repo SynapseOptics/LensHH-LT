@@ -36,6 +36,11 @@
     <Style Selector="TextBlock.model-glass">
       <Setter Property="FontStyle" Value="Italic" />
     </Style>
+    <!-- Amber for a coating the trace does not use on that surface, or whose Reverse setting
+         puts the stack's substrate side towards the air (Lens Data Editor Coating column). -->
+    <Style Selector="TextBlock.coating-suspect">
+      <Setter Property="Foreground" Value="#C08000" />
+    </Style>
   </Window.Styles>
 
   <DockPanel>
@@ -463,6 +468,21 @@
                   <DataTemplate>
                     <Button Content="..." Click="SurfaceProperties_Click"
                             HorizontalAlignment="Center" Padding="14,2" />
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
+
+              <!-- Coating (polarization analyses only): set on the Coating tab of Properties.
+                   Red = not found; amber = not used on this surface, or Reverse looks wrong. -->
+              <DataGridTemplateColumn Header="Coating" Width="150" IsReadOnly="True">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate>
+                    <TextBlock Text="{Binding CoatingDisplay}"
+                               Classes.unresolved-glass="{Binding IsCoatingMissing}"
+                               Classes.coating-suspect="{Binding IsCoatingSuspect}"
+                               ToolTip.Tip="{Binding CoatingTip}"
+                               TextTrimming="CharacterEllipsis"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" Margin="4,0" />
                   </DataTemplate>
                 </DataGridTemplateColumn.CellTemplate>
               </DataGridTemplateColumn>

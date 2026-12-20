@@ -46,8 +46,19 @@ surface's **Properties** dialog. The tab has:
   dialog is open;
 - **Open folder**, which opens your coating folder
   (`Documents\LensHH-LT\Coatings`), creating it if needed;
-- the **Reverse the layer order** option;
-- a line saying where the name resolves, or why it does not.
+- the **Reverse the layer order** option, usually left off (see
+  [Which side is which](#which-side-is-which));
+- a line saying where the name resolves, or why it does not;
+- a line saying which layer faces which medium, with the option applied;
+- a warning when **Reverse** puts the stack's substrate side towards the air,
+  which is almost always a mistake.
+
+The **Coating** column of the Lens Data Editor, after **Properties**, shows
+each surface's coating, with "(reversed)" when the layer order is reversed.
+Hover over a name for the same details as the tab. The name is red when the
+coating cannot be found, and amber when it is not used on that surface (the
+object, the image, or a Coordinate Break, Paraxial or ABCD surface) or when
+**Reverse** looks wrong.
 
 ### Coating files
 
@@ -92,8 +103,12 @@ light travels. So:
 - a coating designed in air on glass is the right way round on both faces of a
   lens;
 - light leaving the glass meets the last layer first;
-- **Reverse the layer order** turns the stack round, for a coating deposited on
-  the other side.
+- **Reverse the layer order** turns the stack round. Leave it off for an
+  ordinary coating, on both faces: the glass-to-air face is already handled.
+  Use it only for a `.tfd` that lists its layers from the glass outward, or for
+  a coating deliberately deposited the other way round. Turned on for an AR
+  coating on a glass-to-air face, it puts the stack upside down, and the face
+  then transmits less than bare glass.
 
 On a **mirror** the light always meets the first layer first. The design's
 substrate (its exit medium, for example aluminium) is the reflector behind the
