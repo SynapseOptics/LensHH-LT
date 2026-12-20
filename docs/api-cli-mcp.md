@@ -417,7 +417,7 @@ pick the right one for the task at hand.
 
 All tools operate on a single implicit session (`McpSession`) shared
 across the server process. Loading a new system replaces the one in
-the session. The ~175 tools group as:
+the session. The ~178 tools group as:
 
 | Category               | Tool count | Examples |
 |------------------------|-----------:|----------|
@@ -432,10 +432,10 @@ the session. The ~175 tools group as:
 | **Batch design search** (`BatchDesignSearchTools`) |  6 | `batch_design_search_start`, `batch_design_search_status`, `batch_design_search_keep`. |
 | **Sasian design** (`SasianDesignTools`) |  5 | `sasian_design_start`, `sasian_design_status`, `sasian_design_discard`. |
 | **DE pipeline** (`DePipelineTools`) |  5 | `de_pipeline_start`, `de_pipeline_status`, `de_pipeline_discard`. |
-| **Polarization** (`PolarizationTools`) |  5 | `set_coating`, `list_coatings`, `polarization_ray_trace`, `polarization_transmission`, `polarization_pupil_map`. |
+| **Polarization** (`PolarizationTools`) |  8 | `set_coating`, `list_coatings`, `polarization_ray_trace`, `polarization_transmission`, `polarization_pupil_map`, and `render_polarization_pupil_map`, `render_polarization_transmission`, `render_polarization_ray_trace` (render window). |
 | **License** (`LicenseTools`)    |  2 | `license_status` — shows activation/trial state. |
 
-**Total:** ~175 tools.
+**Total:** ~178 tools.
 
 Every tool has an `[McpServerTool, Description(...)]` attribute with a
 plain-English description of what it does and what each parameter

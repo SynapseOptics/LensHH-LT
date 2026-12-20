@@ -16,6 +16,9 @@ public partial class App : Application
     {
         // Load existing license or trial (same as MCP server)
         ActivationManager.TryLoadExistingActivation();
+        // Coating search folders for the polarization views (the lens file's own folder
+        // arrives with each request).
+        LensHH.Core.IO.CoatingFolders.Configure();
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {

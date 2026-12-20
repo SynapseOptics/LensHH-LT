@@ -43,6 +43,11 @@ All notable changes to LensHH-LT and the LensHH-LT-Engine.
     `list_coatings`, `polarization_ray_trace`, `polarization_transmission`,
     `polarization_pupil_map`. API `SetCoating`, `PolarizationRayTrace`, `PolarizationTransmission`,
     `PolarizationPupilMap`, `RenderPolarizationPupilMap` and the text exports.
+  - The MCP render window shows the polarization results: `render_polarization_pupil_map`
+    (every view of the pupil map), `render_polarization_transmission` and
+    `render_polarization_ray_trace` (the reports as text pages). Each can also save a PNG, and
+    `refresh_render` redraws them. `set_coating` and `list_coatings` say which layer faces which
+    medium, and warn when `reversed` puts the stack's substrate side towards the air.
   - A new User Guide chapter, **Polarization Ray Tracing**.
 
 ### Fixed

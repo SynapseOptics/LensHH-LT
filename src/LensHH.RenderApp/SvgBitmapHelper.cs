@@ -138,4 +138,49 @@ public static class SvgBitmapHelper
         using var stream = new MemoryStream(data.ToArray());
         return new Bitmap(stream);
     }
+
+    /// <summary>
+    /// A plain-text report (columns aligned with spaces) drawn in a monospaced font, for the
+    /// reports that are tables rather than plots (polarization ray trace and transmission).
+    /// The first installed of Consolas, DejaVu Sans Mono, Menlo and Courier New is used.
+    /// </summary>
+    public static Bitmap TextReportToBitmap(string text)
+    {
+        const float fontSize = 13f, margin = 16f;
+        var lines = (text ?? string.Empty).Replace("\r\n", "\n").TrimEnd('\n').Split('\n');
+
+        SKTypeface? face = null;
+        foreach (var family in new[] { "Consolas", "DejaVu Sans Mono", "Menlo", "Courier New" })
+        {
+            var t = SKTypeface.FromFamilyName(family);
+            if (t != null && string.Equals(t.FamilyName, family, StringComparison.OrdinalIgnoreCase)) { face = t; break; }
+            t?.Dispose();
+        }
+        face ??= SKTypeface.FromFamilyName("monospace") ?? SKTypeface.Default;
+
+        using var paint = new SKPaint { Typeface = face, TextSize = fontSize, IsAntialias = true, Color = new SKColor(0x22, 0x22, 0x22) };
+        float lineHeight = fontSize * 1.3f;
+        float widest = 0;
+        foreach (var l in lines) widest = Math.Max(widest, paint.MeasureText(l));
+        int w = (int)Math.Ceiling(Math.Max(400, widest + 2 * margin));
+        int h = (int)Math.Ceiling(lines.Length * lineHeight + 2 * margin);
+
+        using var bitmap = new SKBitmap(w, h);
+        using (var canvas = new SKCanvas(bitmap))
+        {
+            canvas.Clear(SKColors.White);
+            float y = margin + fontSize;
+            foreach (var l in lines)
+            {
+                if (l.Length > 0) canvas.DrawText(l, margin, y, paint);
+                y += lineHeight;
+            }
+        }
+        face.Dispose();
+
+        using var image = SKImage.FromBitmap(bitmap);
+        using var data = image.Encode(SKEncodedImageFormat.Png, 100);
+        using var stream = new MemoryStream(data.ToArray());
+        return new Bitmap(stream);
+    }
 }

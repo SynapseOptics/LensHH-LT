@@ -4,12 +4,12 @@ using LensHH.Core.Enums;
 using LensHH.Core.Models;
 using LensHH.Core.Polarization;
 
-namespace LensHH.App.ViewModels;
+namespace LensHH.Core.IO;
 
 /// <summary>
 /// What a surface's coating resolves to and which way round the polarization trace puts it,
-/// in words, for the Coating tab of Surface Properties and the Coating column of the Lens
-/// Data Editor.
+/// in words, for the Coating tab of Surface Properties, the Coating column of the Lens
+/// Data Editor, and the MCP coating tools.
 /// </summary>
 /// <remarks>
 /// The orientation rule is the polarization trace's: on a refracting surface the stack's
@@ -22,23 +22,23 @@ namespace LensHH.App.ViewModels;
 public sealed class CoatingInfo
 {
     /// <summary>The coating name, trimmed; empty for none.</summary>
-    public string Name { get; private init; } = string.Empty;
+    public string Name { get; private set; } = string.Empty;
 
     /// <summary>Where the name resolves, or why it does not.</summary>
-    public string Status { get; private init; } = string.Empty;
+    public string Status { get; private set; } = string.Empty;
 
     /// <summary>Which layer faces which medium; empty when there is nothing to say.</summary>
-    public string Orientation { get; private init; } = string.Empty;
+    public string Orientation { get; private set; } = string.Empty;
 
     /// <summary>A setting that is probably a mistake; empty when none.</summary>
-    public string Warning { get; private init; } = string.Empty;
+    public string Warning { get; private set; } = string.Empty;
 
     /// <summary>The surface names a coating that cannot be found or read.</summary>
-    public bool IsMissing { get; private init; }
+    public bool IsMissing { get; private set; }
 
     /// <summary>The surface names a coating the trace does not use here (object, image,
     /// Coordinate Break, Paraxial, ABCD).</summary>
-    public bool IsIgnored { get; private init; }
+    public bool IsIgnored { get; private set; }
 
     public bool HasCoating => Name.Length > 0;
 

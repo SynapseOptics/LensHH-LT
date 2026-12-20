@@ -260,6 +260,11 @@ public class AnalysisDispatcher
                 return ($"{sysTitle} \u2014 Relative Illumination", SvgBitmapHelper.HtmlPageToBitmap(html, 1));
             }
 
+            case "PolarizationPupilMap":
+            case "PolarizationTransmission":
+            case "PolarizationRayTrace":
+                return RenderPolarization(system, analysis, parms, sysTitle);
+
             case "WavefrontMap":
             {
                 int fi = ParamHelper.GetInt(parms, "FieldIndex", 0);
@@ -298,6 +303,64 @@ public class AnalysisDispatcher
     }
 
     // ─── Direct SkiaSharp rendering for spot diagram (no SVG) ──────────
+
+    /// <summary>
+    /// The polarization views: the pupil map in any of its views, and the ray trace and
+    /// transmission reports as text pages. Parameters (all optional): FieldIndex, WavelengthIndex
+    /// (0-based; -1 = primary), Input, GridSize, Show (pupil map view), Px, Py (ray trace),
+    /// Coatings, BulkAbsorption, UseVignettingFactors, and LensFolder (where the lens file's own
+    /// coatings are).
+    /// </summary>
+    private (string title, Bitmap bitmap) RenderPolarization(OpticalSystem system, string analysis,
+        Dictionary<string, JsonElement>? parms, string sysTitle)
+    {
+        var ic = System.Globalization.CultureInfo.InvariantCulture;
+        var input = LensHH.Core.IO.PolarizationReport.ParseState(ParamHelper.GetString(parms, "Input", "unpolarized"));
+        string lensFolder = ParamHelper.GetString(parms, "LensFolder", "");
+        var opt = new LensHH.Core.Polarization.PolarizationOptions
+        {
+            LensFolder = lensFolder.Length > 0 ? lensFolder : null,
+            IncludeCoatings = ParamHelper.GetBool(parms, "Coatings", true),
+            IncludeBulkAbsorption = ParamHelper.GetBool(parms, "BulkAbsorption", true),
+            UseVignettingFactors = ParamHelper.GetBool(parms, "UseVignettingFactors", false),
+        };
+        int f = ParamHelper.GetInt(parms, "FieldIndex", 0);
+        int w = ParamHelper.GetInt(parms, "WavelengthIndex", -1);
+        if (w < 0) w = system.PrimaryWavelengthIndex;
+        if (f < 0 || f >= system.Fields.Count) throw new ArgumentException($"FieldIndex must be 0..{system.Fields.Count - 1}.");
+        if (w >= system.Wavelengths.Count) throw new ArgumentException($"WavelengthIndex must be 0..{system.Wavelengths.Count - 1}.");
+        int grid = Math.Clamp(ParamHelper.GetInt(parms, "GridSize", 32), 2, 256);
+        string where = $"field {f + 1}, wavelength {system.Wavelengths[w].Value.ToString("F4", ic)} µm";
+
+        switch (analysis)
+        {
+            case "PolarizationPupilMap":
+            {
+                var kind = PolarizationPupilMapRenderer.ParseKind(ParamHelper.GetString(parms, "Show", "ellipse"));
+                var map = LensHH.Core.Polarization.PolarizationAnalysis.PupilMap(system, _glass, f, w, input, grid, opt);
+                string svg = PolarizationPupilMapRenderer.Render(map, kind, char.ToUpperInvariant(where[0]) + where.Substring(1), panelSize: 420);
+                return ($"{sysTitle} — Polarization Pupil Map ({PolarizationPupilMapRenderer.KindNames[(int)kind]})",
+                    SvgBitmapHelper.SvgToBitmap(svg, 1));
+            }
+            case "PolarizationTransmission":
+            {
+                var res = LensHH.Core.Polarization.PolarizationAnalysis.Transmission(system, _glass, input, grid, opt);
+                string text = LensHH.Core.IO.PolarizationReport.TransmissionText(res, system);
+                return ($"{sysTitle} — Polarization Transmission",
+                    SvgBitmapHelper.TextReportToBitmap(text));
+            }
+            default: // PolarizationRayTrace
+            {
+                double px = ParamHelper.GetDouble(parms, "Px", 0.0), py = ParamHelper.GetDouble(parms, "Py", 1.0);
+                double fx = 0.0;
+                var r = LensHH.Core.Polarization.PolarizationAnalysis.TraceRay(system, _glass, system.Fields[f].Y, px, py, w,
+                    input, opt, fx, f);
+                string text = LensHH.Core.IO.PolarizationReport.RayText(r);
+                return ($"{sysTitle} — Polarization Ray Trace",
+                    SvgBitmapHelper.TextReportToBitmap(text));
+            }
+        }
+    }
 
     private static readonly SKColor[] WaveColors =
     {

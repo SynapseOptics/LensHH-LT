@@ -280,9 +280,19 @@ point table. `svg=` draws one map; `show=` picks it: `ellipse` (the default), `t
 `input=` takes `unpolarized`, `x`, `y`, `45`, `rcp`, `lcp`, or `Ex,Ey[,phaseX,phaseY]`.
 The options are `nocoat`, `noabsorb`, `vignetting` and `out=<file>`.
 
-The MCP tools are `set_coating`, `list_coatings`, `polarization_ray_trace`,
-`polarization_transmission` and `polarization_pupil_map`. The pupil-map tool returns the
-summary; `savePath` writes the point table and `svgPath` one map.
+The MCP tools are:
+
+- `set_coating` and `list_coatings`. Both say which layer faces which medium, and warn
+  when `reversed` puts the stack's substrate side towards the air, as the Coating tab
+  does.
+- `polarization_ray_trace`, `polarization_transmission` and `polarization_pupil_map`,
+  which return the reports as text. The pupil-map tool returns the summary; `savePath`
+  writes the point table and `svgPath` one map.
+- `render_polarization_pupil_map`, `render_polarization_transmission` and
+  `render_polarization_ray_trace`, which show the same results in the render window:
+  the pupil map in any of its views (`show`), and the two reports as text pages.
+  `savePngPath` also saves the picture, and `refresh_render` redraws it after the lens
+  changes.
 
 The API methods on `LensHHSession` are:
 - `SetCoating`;
