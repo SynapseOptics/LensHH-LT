@@ -417,7 +417,7 @@ pick the right one for the task at hand.
 
 All tools operate on a single implicit session (`McpSession`) shared
 across the server process. Loading a new system replaces the one in
-the session. The ~179 tools group as:
+the session. The ~181 tools group as:
 
 | Category               | Tool count | Examples |
 |------------------------|-----------:|----------|
@@ -432,10 +432,10 @@ the session. The ~179 tools group as:
 | **Batch design search** (`BatchDesignSearchTools`) |  6 | `batch_design_search_start`, `batch_design_search_status`, `batch_design_search_keep`. |
 | **Sasian design** (`SasianDesignTools`) |  5 | `sasian_design_start`, `sasian_design_status`, `sasian_design_discard`. |
 | **DE pipeline** (`DePipelineTools`) |  5 | `de_pipeline_start`, `de_pipeline_status`, `de_pipeline_discard`. |
-| **Polarization** (`PolarizationTools`) |  9 | `set_coating`, `list_coatings`, `polarization_settings` (remembered settings), `polarization_ray_trace`, `polarization_transmission`, `polarization_pupil_map`, and `render_polarization_pupil_map`, `render_polarization_transmission`, `render_polarization_ray_trace` (render window). |
+| **Polarization** (`PolarizationTools`) | 11 | `set_coating`, `list_coatings`, `list_coating_file` and `import_coating_file` (convert a Zemax coating file to .tfd), `polarization_settings` (remembered settings), `polarization_ray_trace`, `polarization_transmission`, `polarization_pupil_map`, and `render_polarization_pupil_map`, `render_polarization_transmission`, `render_polarization_ray_trace` (render window). |
 | **License** (`LicenseTools`)    |  2 | `license_status` — shows activation/trial state. |
 
-**Total:** ~179 tools.
+**Total:** ~181 tools.
 
 Every tool has an `[McpServerTool, Description(...)]` attribute with a
 plain-English description of what it does and what each parameter

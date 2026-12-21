@@ -170,6 +170,9 @@
            changes the lens. Coatings are set per surface (Surface Properties, Coating tab). -->
       <MenuItem Header="_Polarization">
         <MenuItem Header="_Polarization Analysis..." Click="Polarization_Click" />
+        <Separator />
+        <MenuItem Header="_Import Coating File..." Click="ImportCoatingFile_Click"
+                  ToolTip.Tip="Convert coatings from a Zemax coating file (COATING.DAT format) to .tfd designs in your coating folder" />
       </MenuItem>
       <!-- Optional host-contributed menu. Empty (and hidden) in the standard build;
            a host may populate AppExtensions.MenuItems before the window loads. -->

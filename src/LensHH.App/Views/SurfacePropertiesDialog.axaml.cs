@@ -29,6 +29,14 @@ public partial class SurfacePropertiesDialog : Window
     private void RefreshCoatings_Click(object? sender, RoutedEventArgs e) =>
         (DataContext as SurfacePropertiesViewModel)?.RefreshCoatings();
 
+    private async void ImportCoatingFile_Click(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not SurfacePropertiesViewModel vm) return;
+        var import = new CoatingImportViewModel(vm.Session);
+        await new CoatingImportDialog { DataContext = import }.ShowDialog(this);
+        if (import.ImportedCount > 0) vm.RefreshCoatings();
+    }
+
     private void OpenCoatingFolder_Click(object? sender, RoutedEventArgs e)
     {
         if (DataContext is not SurfacePropertiesViewModel vm) return;

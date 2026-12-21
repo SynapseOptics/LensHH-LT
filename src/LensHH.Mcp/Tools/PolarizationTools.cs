@@ -77,6 +77,79 @@ namespace LensHH.Mcp.Tools
             return string.Join("\n", lines);
         }
 
+        // ─── Coating file import ────────────────────────────────────────────
+
+        [McpServerTool, Description("List the coatings in a Zemax coating file (COATING.DAT format): each layer stack (COAT) " +
+            "with its layer count and whether it is in waves, and the coatings that cannot be imported (TABLE, IDEAL, " +
+            "ENCRYPTED, loops, missing materials) with the reason.")]
+        public string ListCoatingFile([Description("Path to the coating file (.dat).")] string path)
+        {
+            if (!File.Exists(path)) return $"Error: no such file: {path}";
+            try
+            {
+                var list = CoatingFileImport.List(path);
+                if (list.Count == 0) return $"{Path.GetFileName(path)} has no coatings.";
+                var lines = new List<string> { $"{Path.GetFileName(path)}: {list.Count} coatings, {list.Count(e => e.CanImport)} importable." };
+                foreach (var e in list)
+                    lines.Add((e.CanImport ? "  " : "  (cannot import) ") + e
+                              + (e.ReferenceNm is double r ? $", file says designed at {r:0.###} nm" : ""));
+                return string.Join("\n", lines);
+            }
+            catch (Exception ex) { return $"Error: {ex.Message}"; }
+        }
+
+        [McpServerTool, Description("Import layer-stack coatings from a Zemax coating file (COATING.DAT format) as .tfd designs " +
+            "in the user's coating folder (Documents/LensHH-LT/Coatings), so set_coating can then name them. Materials become " +
+            "n,k tables (k made non-negative); thicknesses become physical nm. A layer in waves is converted at the wavelength " +
+            "the file gives above the COAT ('designed at 550 nm'), else at referenceWavelengthNm, else at the lens's primary " +
+            "wavelength. Loops are refused; tapers are ignored. The lens is not changed.")]
+        public string ImportCoatingFile(
+            [Description("Path to the coating file (.dat).")] string path,
+            [Description("COAT names to import, comma-separated; omit or '*' for every importable one.")] string? coatings = null,
+            [Description("Wavelength (nm) to count layers in waves at, when the file does not give one. Default: the lens's primary wavelength.")] double? referenceWavelengthNm = null,
+            [Description("Use the wavelength the file gives above a coating, when it gives one (default true).")] bool useFileReference = true,
+            [Description("Replace an existing .tfd of the same name (default false).")] bool overwrite = false)
+        {
+            if (!File.Exists(path)) return $"Error: no such file: {path}";
+            List<CoatingFileEntry> list;
+            try { list = CoatingFileImport.List(path); }
+            catch (Exception ex) { return $"Error: {ex.Message}"; }
+
+            List<string> names;
+            if (string.IsNullOrWhiteSpace(coatings) || coatings.Trim() == "*")
+            {
+                names = list.Where(e => e.CanImport).Select(e => e.Name).ToList();
+                if (names.Count == 0) return $"Error: {Path.GetFileName(path)} has no coating that can be imported.";
+            }
+            else names = coatings.Split(',').Select(n => n.Trim()).Where(n => n.Length > 0).ToList();
+
+            double? refNm = referenceWavelengthNm;
+            if (refNm is not > 0)
+            {
+                var sys = _session.System;
+                refNm = sys.Wavelengths.Count > 0
+                    ? sys.Wavelengths[Math.Clamp(sys.PrimaryWavelengthIndex, 0, sys.Wavelengths.Count - 1)].Value * 1000.0
+                    : 550.0;
+            }
+
+            string folder = CoatingFolders.UserFolder;
+            var lines = new List<string>();
+            int ok = 0;
+            foreach (var n in names)
+            {
+                var r = CoatingFileImport.Import(path, n, folder, refNm, useFileReference, overwrite: overwrite);
+                if (r.Ok)
+                {
+                    ok++;
+                    lines.Add($"Imported {r.Name}: {r.Layers} layer{(r.Layers == 1 ? "" : "s")} ({string.Join(", ", r.ThicknessNm.Select(t => t.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)))} nm).");
+                    lines.AddRange(r.Notes.Select(x => "  - " + x));
+                }
+                else lines.Add($"{n}: {r.Error}" + (r.AlreadyExists ? " (pass overwrite=true to replace it)" : ""));
+            }
+            lines.Insert(0, $"{ok} of {names.Count} imported to {folder}.");
+            return string.Join("\n", lines);
+        }
+
         // ─── Remembered settings ────────────────────────────────────────────
 
         /// <summary>

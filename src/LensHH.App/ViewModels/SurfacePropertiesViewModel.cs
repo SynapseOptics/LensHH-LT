@@ -279,6 +279,9 @@ public partial class SurfacePropertiesViewModel : ObservableObject
     private readonly Surface _surface;
     private readonly GuiSession _session;
 
+    /// <summary>The session, for dialogs opened from this one.</summary>
+    public GuiSession Session => _session;
+
     public int SurfaceIndex => _surface.Index;
     public string Title => $"Surface {_surface.Index} Properties";
     /// <summary>True when the surface's sag carries even-asphere terms (Even Asphere, and Binary 2,

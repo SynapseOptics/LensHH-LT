@@ -1120,6 +1120,15 @@ public partial class MainWindow : Window
         await dialog.ShowDialog(this);
     }
 
+    private async void ImportCoatingFile_Click(object? sender, RoutedEventArgs e)
+    {
+        // Writes .tfd files to the user coating folder; the lens itself is not changed.
+        var vm = new CoatingImportViewModel(VM.Session);
+        await new CoatingImportDialog { DataContext = vm }.ShowDialog(this);
+        if (vm.ImportedCount > 0)
+            foreach (var row in VM.SurfaceEditor.Surfaces) row.RefreshCoating(); // a missing name may now resolve
+    }
+
     private async void Drawings_Click(object? sender, RoutedEventArgs e)
     {
         // Made from the tolerance set the Tolerancing window last had; nothing in the lens changes.

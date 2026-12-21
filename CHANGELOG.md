@@ -38,6 +38,13 @@ All notable changes to LensHH-LT and the LensHH-LT-Engine.
     - The stack's substrate is the glass side, and the layer order can be reversed.
     - On a mirror, the design's substrate is the reflector.
     - Coatings are saved in `.lhlt` files and read from and written to `.zmx` files (`COAT`).
+    - **Polarization → Import Coating File...** (also **Import...** on the Coating tab) converts
+      the layer-stack coatings of a Zemax coating file (`COATING.DAT` format) to `.tfd` designs in
+      the user coating folder. Materials become n, k tables; layers in waves become physical
+      thicknesses at the wavelength the file gives, or at the lens's primary wavelength. The dialog
+      lists every coating in the file and says why any cannot be imported (`TABLE`, `IDEAL`,
+      encrypted, loops, missing materials). CLI `polarization import`; MCP `list_coating_file` and
+      `import_coating_file`.
   - **Glass absorption** comes from the catalogs' internal transmittance data (AGF `IT` lines).
   - CLI `polarization` (`coat`, `coatings`, `ray`, `transmission`, `map`). MCP `set_coating`,
     `list_coatings`, `polarization_ray_trace`, `polarization_transmission`,

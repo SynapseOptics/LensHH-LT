@@ -1,0 +1,74 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:LensHH.App.ViewModels"
+        x:Class="LensHH.App.Views.CoatingImportDialog"
+        x:DataType="vm:CoatingImportViewModel"
+        Title="Import Coating File"
+        Icon="avares://LensHH.App/Assets/icon_256.png"
+        Width="680" Height="600" MinWidth="520" MinHeight="420"
+        WindowStartupLocation="CenterOwner">
+
+  <DockPanel Margin="16">
+
+    <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Foreground="Gray" FontSize="11" Margin="0,0,0,10"
+               Text="Reads a Zemax coating file (COATING.DAT format) and saves each chosen layer-stack coating as a .tfd in your coating folder. Surfaces can then use it from the Coating tab of Properties. The lens is not changed." />
+
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,8">
+      <TextBlock Text="File:" VerticalAlignment="Center" Margin="0,0,8,0" />
+      <TextBox Grid.Column="1" Text="{Binding FilePath}" IsReadOnly="True" />
+      <Button Grid.Column="2" Content="Browse..." Click="Browse_Click" Margin="8,0,0,0" />
+    </Grid>
+
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,10,0,0">
+      <Button Content="Open coating folder" Click="OpenFolder_Click"
+              ToolTip.Tip="{Binding DestinationFolder}" />
+      <Button Content="Import" Click="Import_Click" Width="80" IsEnabled="{Binding HasRows}" IsDefault="True" />
+      <Button Content="Close" Click="Close_Click" Width="80" IsCancel="True" />
+    </StackPanel>
+
+    <Border DockPanel.Dock="Bottom" BorderBrush="#DDD" BorderThickness="1" Margin="0,8,0,0" Height="150">
+      <ScrollViewer>
+        <SelectableTextBlock Text="{Binding Log}" TextWrapping="Wrap" Margin="6" FontSize="12" />
+      </ScrollViewer>
+    </Border>
+
+    <StackPanel DockPanel.Dock="Bottom" Spacing="6" Margin="0,8,0,0">
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <TextBlock Text="Count layers in waves at" VerticalAlignment="Center" />
+        <TextBox Text="{Binding ReferenceNm}" Width="90" />
+        <TextBlock Text="nm (default: the lens's primary wavelength)" VerticalAlignment="Center" Foreground="Gray" />
+      </StackPanel>
+      <CheckBox Content="Use the wavelength the file gives above a coating, when it gives one"
+                IsChecked="{Binding UseFileReference}" />
+      <CheckBox Content="Replace an existing .tfd of the same name" IsChecked="{Binding Overwrite}" />
+      <TextBlock TextWrapping="Wrap" Foreground="Gray" FontSize="11"
+                 Text="A layer given in waves is converted to a fixed physical thickness at that wavelength. The file names no substrate; on a lens surface the lens's own glass and air are used." />
+    </StackPanel>
+
+    <DockPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Content="Select all" Click="SelectAll_Click" IsEnabled="{Binding HasRows}" />
+        <Button Content="Select none" Click="SelectNone_Click" IsEnabled="{Binding HasRows}" />
+      </StackPanel>
+    </DockPanel>
+
+    <Border BorderBrush="#DDD" BorderThickness="1">
+      <ScrollViewer>
+        <ItemsControl ItemsSource="{Binding Rows}" Margin="4">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:CoatingImportRow">
+              <Grid ColumnDefinitions="Auto,180,*" Margin="2">
+                <CheckBox IsChecked="{Binding Selected}" IsEnabled="{Binding CanImport}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" FontWeight="SemiBold"
+                           TextTrimming="CharacterEllipsis" Margin="4,0" />
+                <TextBlock Grid.Column="2" Text="{Binding Detail}" VerticalAlignment="Center" TextWrapping="Wrap"
+                           Foreground="{Binding DetailBrush}" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </Border>
+
+  </DockPanel>
+</Window>

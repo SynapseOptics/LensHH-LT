@@ -46,6 +46,8 @@ surface's **Properties** dialog. The tab has:
   dialog is open;
 - **Open folder**, which opens your coating folder
   (`Documents\LensHH-LT\Coatings`), creating it if needed;
+- **Import...**, which converts coatings from a Zemax coating file (see
+  [Importing coatings from a Zemax coating file](#importing-coatings-from-a-zemax-coating-file));
 - the **Reverse the layer order** option, usually left off (see
   [Which side is which](#which-side-is-which));
 - a line saying where the name resolves, or why it does not;
@@ -79,6 +81,48 @@ LensHH-LT looks for `<name>.tfd` in this order:
 
 Name matching ignores case. A lens refers to its coatings by name only, so keep
 a project's own coatings next to its lens file and they will travel with it.
+
+### Importing coatings from a Zemax coating file
+
+**Polarization → Import Coating File...** (also the **Import...** button on the
+Coating tab) converts coatings from a Zemax coating file (`COATING.DAT` format)
+into `.tfd` designs in your coating folder, `Documents\LensHH-LT\Coatings`.
+Choose the file, tick the coatings to import, and press **Import**. Each one
+becomes `<name>.tfd`, and from then on a surface can use it like any other
+coating. The lens is not changed.
+
+The file's `MATE` and `COAT` blocks are converted like this:
+
+- **Materials.** Each `MATE` becomes a table of n and k against wavelength,
+  interpolated linearly between rows and held at the ends. A material with one
+  row has the same index at every wavelength. The file writes an absorber's
+  imaginary part as negative; the `.tfd` stores k ≥ 0. A positive imaginary part
+  below 10⁻³ is taken as rounding and read as 0, with a note. A larger one is
+  refused.
+- **Thicknesses.** A layer with `is_absolute` 1 is a physical thickness in µm.
+  A layer with 0 (the default) is an optical thickness in waves. It is converted
+  to a physical thickness t·λ₀/n(λ₀) at a reference wavelength λ₀:
+  - the wavelength a comment directly above the `COAT` gives ("designed at
+    550 nm"), when there is one and **Use the wavelength the file gives** is on;
+  - otherwise the wavelength in the dialog, which defaults to the lens's primary
+    wavelength.
+
+  The thickness is then fixed, so the layer no longer follows a later change of
+  the lens's wavelengths.
+- **Substrate.** The file names none, so the `.tfd` gets glass of n = 1.52. On a
+  lens surface the lens's own glass and air replace it, so it matters only on a
+  mirror, behind the last layer.
+- **Not imported:** `TABLE`, `IDEAL`, `IDEAL2` and `ENCRYPTED` coatings, which
+  give their effect rather than their layers. Ideal coatings (`I.95` and so on)
+  are not imported either; use `IDEAL` instead. A `COAT` with a loop index is
+  refused: write its layers out in full. A taper is ignored, and the layers are
+  taken at their nominal thickness. A `COAT` that names a material with no
+  `MATE` in the file is refused.
+
+The dialog lists every coating in the file, saying why any that cannot be
+imported is refused. An existing `.tfd` of the same name is kept unless
+**Replace an existing .tfd** is ticked. The imported files are ordinary
+ThinFilmDesigner designs, so they open in ThinFilmDesigner too.
 
 ### Shipped coatings
 
@@ -268,6 +312,8 @@ The CLI has the `polarization` command:
 ```
 polarization coat 2 BBAR-VIS            set a surface's coating (none removes it; add reverse)
 polarization coatings                   coatings found, folders searched, coated surfaces
+polarization import COATING.DAT list    the coatings in a Zemax coating file
+polarization import COATING.DAT coat=AR,BBAR ref=550   convert them to .tfd (overwrite replaces)
 polarization ray field=3 py=1 input=x   one ray, surface by surface
 polarization transmission grid=32 input=rcp out=transmission.txt
 polarization map field=3 input=x show=retardance svg=retardance.svg out=map.txt
@@ -293,6 +339,10 @@ The MCP tools are:
   the pupil map in any of its views (`show`), and the two reports as text pages.
   `savePngPath` also saves the picture, and `refresh_render` redraws it after the lens
   changes.
+- `list_coating_file` and `import_coating_file`, which list a Zemax coating file and
+  convert its coatings to `.tfd` files in the user coating folder, as the GUI's
+  Import Coating File does (`coatings`, `referenceWavelengthNm`, `useFileReference`,
+  `overwrite`).
 - `polarization_settings`, which shows, changes or resets the settings the session
   remembers. Like the GUI's Polarization window, every polarization tool keeps the
   settings it is given (`input`, `coatings`, `bulkAbsorption`, `useVignettingFactors`,
@@ -312,8 +362,8 @@ The API methods on `LensHHSession` are:
 - `RenderPolarizationPupilMap`, which returns the SVG of one map.
 
 Coatings are saved in `.lhlt` files. They are read from and written to `.zmx`
-files as `COAT <name>`; the name is kept, but a coating defined in another
-program's own coating file is not converted.
+files as `COAT <name>`; the name is kept. To use the coating itself, import it
+from the coating file (see [Importing coatings from a Zemax coating file](#importing-coatings-from-a-zemax-coating-file)).
 
 ## Accuracy
 

@@ -19,6 +19,11 @@ namespace LensHH.CLI.Commands
     Documents/LensHH-LT/Coatings, then the coatings shipped with LensHH-LT. IDEAL and ABSORB are built in.
     reverse turns the layer order round (by default the .tfd substrate is the glass side).
   [green]polarization coatings[/]   The coatings found, and each surface's coating
+  [green]polarization import <file.dat> [[list]] [[coat=<A,B,...>]] [[ref=<nm>]] [[noref]] [[overwrite]][/]
+    Convert layer-stack coatings from a Zemax coating file (COATING.DAT format) to .tfd designs in
+    Documents/LensHH-LT/Coatings. list shows what the file holds. Layers in waves are counted at the
+    wavelength the file gives above the COAT, else ref= (default: the lens's primary wavelength);
+    noref ignores the file's. coat= defaults to every importable coating.
   [green]polarization ray [[field=<n>]] [[wave=<n>]] [[px=<v>]] [[py=<v>]] [[input=<state>]] [[options]][/]
     One ray, surface by surface: amplitudes, Fresnel/coating T and R, internal transmittance,
     the polarization matrix and the exit ellipse. Defaults: field 1, primary wavelength, px 0, py 1.
@@ -36,6 +41,7 @@ namespace LensHH.CLI.Commands
         public void Execute(Session session, string[] args)
         {
             if (args.Length == 0) { AnsiConsole.MarkupLine(Help); return; }
+            if (args[0].Equals("import", StringComparison.OrdinalIgnoreCase)) { Import(session, args); return; }
             var system = session.EnsureValidSystem();
             var glass = session.EnsureGlassCatalog();
             string? lensFolder = string.IsNullOrEmpty(session.CurrentFilePath) ? null : Path.GetDirectoryName(Path.GetFullPath(session.CurrentFilePath));
@@ -130,6 +136,60 @@ namespace LensHH.CLI.Commands
             }
             catch (Exception e) when (e is ArgumentException or FormatException or InvalidOperationException
                                        or IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+            {
+                AnsiConsole.MarkupLine($"[red]{Markup.Escape(e.Message)}[/]");
+            }
+        }
+
+        /// <summary>polarization import &lt;file.dat&gt; [list] [coat=A,B] [ref=nm] [noref] [overwrite]</summary>
+        private static void Import(Session session, string[] args)
+        {
+            if (args.Length < 2) { AnsiConsole.MarkupLine("[red]Usage: polarization import <file.dat> [list] [coat=<A,B>] [ref=<nm>] [noref] [overwrite][/]"); return; }
+            string path = args[1];
+            var opts = args.Skip(2).ToArray();
+            string? Opt(string key) => opts.FirstOrDefault(a => a.StartsWith(key + "=", StringComparison.OrdinalIgnoreCase))?.Substring(key.Length + 1);
+            bool Flag(string f) => opts.Any(a => a.Equals(f, StringComparison.OrdinalIgnoreCase));
+            try
+            {
+                if (!File.Exists(path)) throw new FileNotFoundException($"no such file: {path}");
+                var list = CoatingFileImport.List(path);
+                if (Flag("list"))
+                {
+                    Console.WriteLine($"{Path.GetFileName(path)}: {list.Count} coatings, {list.Count(e => e.CanImport)} importable.");
+                    foreach (var e in list)
+                        Console.WriteLine((e.CanImport ? "  " : "  (cannot import) ") + e
+                                          + (e.ReferenceNm is double r ? $", file says designed at {r.ToString("0.###", CultureInfo.InvariantCulture)} nm" : ""));
+                    return;
+                }
+                var names = Opt("coat") is { } c
+                    ? c.Split(',').Select(n => n.Trim()).Where(n => n.Length > 0).ToList()
+                    : list.Where(e => e.CanImport).Select(e => e.Name).ToList();
+                if (names.Count == 0) throw new ArgumentException($"{Path.GetFileName(path)} has no coating that can be imported.");
+
+                double refNm = 550.0;
+                var sys = session.CurrentSystem;
+                if (sys != null && sys.Wavelengths.Count > 0)
+                    refNm = sys.Wavelengths[Math.Clamp(sys.PrimaryWavelengthIndex, 0, sys.Wavelengths.Count - 1)].Value * 1000.0;
+                if (Opt("ref") is { } rs) refNm = double.Parse(rs, NumberStyles.Float, CultureInfo.InvariantCulture);
+
+                string folder = CoatingFolders.UserFolder;
+                int ok = 0;
+                foreach (var n in names)
+                {
+                    var r = CoatingFileImport.Import(path, n, folder, refNm, !Flag("noref"), overwrite: Flag("overwrite"));
+                    if (r.Ok)
+                    {
+                        ok++;
+                        AnsiConsole.MarkupLine($"[green]Imported {Markup.Escape(r.Name)}[/]: {r.Layers} layer{(r.Layers == 1 ? "" : "s")} ("
+                            + string.Join(", ", r.ThicknessNm.Select(t => t.ToString("0.##", CultureInfo.InvariantCulture))) + " nm)");
+                        foreach (var note in r.Notes) Console.WriteLine("  - " + note);
+                    }
+                    else AnsiConsole.MarkupLine($"[red]{Markup.Escape(n)}: {Markup.Escape(r.Error ?? "")}[/]"
+                                                + (r.AlreadyExists ? " (add overwrite to replace it)" : ""));
+                }
+                Console.WriteLine($"{ok} of {names.Count} imported to {folder}.");
+            }
+            catch (Exception e) when (e is ArgumentException or FormatException or IOException or UnauthorizedAccessException)
             {
                 AnsiConsole.MarkupLine($"[red]{Markup.Escape(e.Message)}[/]");
             }

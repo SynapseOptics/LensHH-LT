@@ -197,6 +197,8 @@
                     ToolTip.Tip="Read the coating folders again, for a .tfd added while this window is open." />
             <Button Content="Open folder" Click="OpenCoatingFolder_Click"
                     ToolTip.Tip="Open your coating folder (Documents\LensHH-LT\Coatings). Put a .tfd there, then press Refresh." />
+            <Button Content="Import..." Click="ImportCoatingFile_Click"
+                    ToolTip.Tip="Convert coatings from a Zemax coating file (COATING.DAT format) to .tfd designs in your coating folder." />
           </StackPanel>
           <StackPanel Spacing="2">
             <CheckBox Content="Reverse the layer order" IsChecked="{Binding CoatingReversed}"
