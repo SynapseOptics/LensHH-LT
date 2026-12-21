@@ -102,10 +102,10 @@
             <TextBlock Text="Changing Show redraws the last map without tracing again."
                        VerticalAlignment="Center" Foreground="Gray" FontStyle="Italic" />
           </StackPanel>
-          <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
-            <Image Source="{Binding MapImage}" Stretch="Uniform" StretchDirection="DownOnly"
-                   HorizontalAlignment="Center" VerticalAlignment="Top" />
-          </ScrollViewer>
+          <!-- No ScrollViewer: it would give the image unlimited height, so the whole map
+               would not shrink to fit the window. -->
+          <Image Source="{Binding MapImage}" Stretch="Uniform" StretchDirection="DownOnly"
+                 HorizontalAlignment="Center" VerticalAlignment="Top" />
         </DockPanel>
       </TabItem>
     </TabControl>

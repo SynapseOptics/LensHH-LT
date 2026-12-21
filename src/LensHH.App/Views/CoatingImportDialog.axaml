@@ -5,7 +5,7 @@
         x:DataType="vm:CoatingImportViewModel"
         Title="Import Coating File"
         Icon="avares://LensHH.App/Assets/icon_256.png"
-        Width="680" Height="600" MinWidth="520" MinHeight="420"
+        Width="680" Height="720" MinWidth="520" MinHeight="520"
         WindowStartupLocation="CenterOwner">
 
   <DockPanel Margin="16">
@@ -26,7 +26,7 @@
       <Button Content="Close" Click="Close_Click" Width="80" IsCancel="True" />
     </StackPanel>
 
-    <Border DockPanel.Dock="Bottom" BorderBrush="#DDD" BorderThickness="1" Margin="0,8,0,0" Height="150">
+    <Border DockPanel.Dock="Bottom" BorderBrush="#DDD" BorderThickness="1" Margin="0,8,0,0" Height="120">
       <ScrollViewer>
         <SelectableTextBlock Text="{Binding Log}" TextWrapping="Wrap" Margin="6" FontSize="12" />
       </ScrollViewer>

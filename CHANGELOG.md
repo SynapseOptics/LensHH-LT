@@ -59,7 +59,8 @@ All notable changes to LensHH-LT and the LensHH-LT-Engine.
     factors, grid sizes, pupil-map view) for the session, as the GUI window does: a setting given to
     any polarization tool is used by later calls until changed. `polarization_settings` shows,
     changes and resets them, and each reply starts with the settings it used.
-  - A new User Guide chapter, **Polarization Ray Tracing**.
+  - A new User Guide chapter, **Polarization Ray Tracing**, with screenshots, and a new sample,
+    `CookeTriplet with Coatings.lhlt`, which the chapter uses.
 
 ### Fixed
 

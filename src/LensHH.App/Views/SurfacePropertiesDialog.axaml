@@ -193,6 +193,8 @@
             <TextBlock Text="Coating:" Width="130" VerticalAlignment="Center" />
             <ComboBox ItemsSource="{Binding CoatingChoices}" SelectedItem="{Binding SelectedCoatingChoice}"
                       Width="260" MaxDropDownHeight="400" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="6" Margin="136,0,0,0">
             <Button Content="Refresh" Click="RefreshCoatings_Click"
                     ToolTip.Tip="Read the coating folders again, for a .tfd added while this window is open." />
             <Button Content="Open folder" Click="OpenCoatingFolder_Click"

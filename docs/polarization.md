@@ -15,6 +15,16 @@ glass absorbs some of it. The analyses answer questions such as:
 Polarization is **analysis only**. It never changes the lens, and there are no
 polarization operands in the merit function.
 
+Everything is on the **Polarization** menu: **Polarization Analysis...** opens
+the analysis window, and **Import Coating File...** converts coatings from a
+Zemax coating file.
+
+![The Polarization menu](images/Polarization/PolarizationMenu.png)
+
+The screenshots in this chapter use the sample `CookeTriplet with Coatings.lhlt`:
+the Cooke triplet with the shipped `BBAR-VIS` coating on the two outer elements
+and `MGF2-QW` on the middle one. Open it from the samples to follow along.
+
 ## How it works
 
 The trace runs in two passes:
@@ -55,12 +65,23 @@ surface's **Properties** dialog. The tab has:
 - a warning when **Reverse** puts the stack's substrate side towards the air,
   which is almost always a mistake.
 
+![The Coating tab of surface 2 (glass to air) with BBAR-VIS](images/Polarization/CoatingTab.png)
+
+The drop-down list shows the built-in names first, then the coatings in your
+coating folder, then the shipped ones. Below, `AR_2L`, `AR_QHQ` and `AR_QW` were
+imported from a coating file (see
+[Importing coatings from a Zemax coating file](#importing-coatings-from-a-zemax-coating-file)).
+
+![The coating drop-down list](images/Polarization/CoatingDropDown.png)
+
 The **Coating** column of the Lens Data Editor, after **Properties**, shows
 each surface's coating, with "(reversed)" when the layer order is reversed.
 Hover over a name for the same details as the tab. The name is red when the
 coating cannot be found, and amber when it is not used on that surface (the
 object, the image, or a Coordinate Break, Paraxial or ABCD surface) or when
 **Reverse** looks wrong.
+
+![The Coating column of the Lens Data Editor](images/Polarization/LensEditorCoatingColumn.png)
 
 ### Coating files
 
@@ -90,6 +111,20 @@ into `.tfd` designs in your coating folder, `Documents\LensHH-LT\Coatings`.
 Choose the file, tick the coatings to import, and press **Import**. Each one
 becomes `<name>.tfd`, and from then on a surface can use it like any other
 coating. The lens is not changed.
+
+When you choose a file, the dialog lists every coating in it. A coating that
+cannot be imported is greyed out, with the reason. In this example the first
+two coatings are in waves at 550 nm, which the file gives in a comment above
+each `COAT`; the third is in µm. `STACK_LOOP` uses a loop index, and `PASS90` is a
+`TABLE` coating, so neither can be imported.
+
+![The Import Coating File dialog after choosing a file](images/Polarization/ImportCoatingFile.png)
+
+After **Import**, the log gives each coating's physical layer thicknesses and
+notes on the conversion. Press **Open coating folder** to see the new `.tfd`
+files.
+
+![The Import Coating File dialog after importing](images/Polarization/ImportCoatingFileDone.png)
 
 The file's `MATE` and `COAT` blocks are converted like this:
 
@@ -154,6 +189,11 @@ light travels. So:
   coating on a glass-to-air face, it puts the stack upside down, and the face
   then transmits less than bare glass.
 
+The Coating tab says which layer faces which medium, and warns when **Reverse**
+turns the stack the wrong way round:
+
+![The Coating tab warning when Reverse is on](images/Polarization/CoatingTabReverseWarning.png)
+
 On a **mirror** the light always meets the first layer first. The design's
 substrate (its exit medium, for example aluminium) is the reflector behind the
 stack.
@@ -217,6 +257,13 @@ Below the table the report gives:
 - the Stokes vector;
 - the 3 × 3 polarization ray-tracing matrix **P** of the whole path.
 
+Here is the upper marginal ray (Px = 0, Py = 1) of the 20° field, unpolarized,
+at 550 nm. Every surface is coated, so each one loses less than 1 %, apart from
+surface 4: the ray meets its single-layer MgF₂ coating at 25°, and s light loses
+2.7 % there. The ray reaches the image with 97.4 % of its power.
+
+![The Polarization Ray Trace tab](images/Polarization/PolarizationRayTrace.png)
+
 ### Transmission
 
 This tab gives, for every field and every wavelength, the transmission averaged
@@ -233,6 +280,12 @@ The pupil is sampled on a square grid clipped to the pupil circle:
 Vignetting therefore lowers the transmission. The **Rays** column shows how many
 rays got through and how many were in the pupil. Each field's chief ray follows,
 surface by surface.
+
+For the coated Cooke triplet, every field transmits between 94.8 % and 98.4 %,
+the most at 550 nm, where the coatings were designed. Off axis, X and Y light
+differ by up to 3 %.
+
+![The Transmission tab](images/Polarization/Transmission.png)
 
 ### Pupil Map
 
@@ -264,6 +317,21 @@ The summary gives:
 
 The Polarization Ray Trace report ends with the same Jones matrix and properties
 for its one ray.
+
+The three maps below are of the 20° field at 550 nm with Linear 45° input. With
+these coatings the light stays almost linear and at 45° across the pupil:
+
+![Pupil Map: polarization ellipse](images/Polarization/PupilMapEllipse.png)
+
+Diattenuation is largest at the top and bottom of the pupil (±Py). The field is
+in y, so those rays meet the surfaces at the largest angles:
+
+![Pupil Map: diattenuation](images/Polarization/PupilMapDiattenuation.png)
+
+Retardance is largest at the left and right edges (±Px), where the skew rays are
+(see the note below). It is at most 1.4° here:
+
+![Pupil Map: retardance](images/Polarization/PupilMapRetardance.png)
 
 **Retardance in an uncoated lens.** Even bare glass gives some retardance away
 from the meridional plane. The input and exit bases are tied to each ray's own
