@@ -2,6 +2,15 @@
 
 All notable changes to LensHH-LT and the LensHH-LT-Engine.
 
+## Unreleased
+
+### Fixed
+
+- **Wavefront error in folded systems.** After an odd number of mirrors, the OPD fan, the wavefront
+  map, the FFT MTF and PSF, and the WAVEX/WAVEXR merit operands put the reference sphere on the wrong
+  side of the image. The error grows with defocus, so it was small near best focus. A lens folded by a
+  flat mirror now gives the same wavefront as the same lens unfolded.
+
 ## 1.0.166 — 2026-12-23
 
 ### New
