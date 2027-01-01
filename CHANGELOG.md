@@ -2,7 +2,7 @@
 
 All notable changes to LensHH-LT and the LensHH-LT-Engine.
 
-## Unreleased
+## 1.0.168 — 2026-12-31
 
 ### Fixed
 
