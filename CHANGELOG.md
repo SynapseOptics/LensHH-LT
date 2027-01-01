@@ -2,6 +2,16 @@
 
 All notable changes to LensHH-LT and the LensHH-LT-Engine.
 
+## Unreleased
+
+### Fixed
+
+- **Faster optimization with dense wavefront merits.** A WAVEX or WAVEXR operand with a large
+  GridSize over many fields and wavelengths made every optimization step very slow: the time grew with
+  the square of the ray count, so GridSize 64 over 6 fields and 7 wavelengths took minutes per step and
+  the optimizer looked stalled. It now grows in proportion to the ray count (that case: 1.4 s per step),
+  with unchanged results.
+
 ## 1.0.167 — 2026-12-31
 
 ### Fixed
